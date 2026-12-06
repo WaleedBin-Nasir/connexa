@@ -20,6 +20,7 @@ export const EventDetailsScreen: React.FC = () => {
     waitlistEventIds,
     joinWaitlist,
     shareContent,
+    submitReportOrSupport,
     showToast,
     updateDemoSettings,
     t,
@@ -99,6 +100,7 @@ export const EventDetailsScreen: React.FC = () => {
       setReportError('Please enter a short reason.');
       return;
     }
+    void submitReportOrSupport('report_event', event.title, reportReason.trim());
     setReportOpen(false);
     setReportReason('');
     setReportError('');

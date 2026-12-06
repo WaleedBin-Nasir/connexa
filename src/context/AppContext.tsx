@@ -1,10 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import seedUsers from '../data/users.json';
 import seedCommunities from '../data/communities.json';
 import seedEvents from '../data/events.json';
 import { translate, type TranslationKey } from '../i18n/translations';
+import { supabase } from '../lib/supabase';
 import type {
   Community,
+  CommunityCategoryIcon,
   ConnexaEvent,
   DemoSettings,
   EventDraft,
@@ -14,7 +15,7 @@ import type {
   User,
 } from '../types';
 
-const STORAGE_KEY = 'connexa_app_state_v1';
+const STORAGE_KEY = 'connexa_app_state_v2';
 
 export interface ToastState {
   id: number;
@@ -38,19 +39,14 @@ export interface EventFilters {
   thisWeekendOnly: boolean;
 }
 
-interface PersistedState {
+interface PersistedLocalPrefs {
   hasCompletedOnboarding: boolean;
-  users: User[];
-  currentUserId: string | null;
-  communities: Community[];
-  events: ConnexaEvent[];
-  joinedCommunityIdsByUser: Record<string, string[]>;
-  pendingCommunityIdsByUser: Record<string, string[]>;
-  waitlistEventIdsByUser: Record<string, string[]>;
-  registrations: Registration[];
   eventDraft: EventDraft | null;
   communityFilters: CommunityFilters;
   eventFilters: EventFilters;
+  cachedCommunities?: Community[];
+  cachedEvents?: ConnexaEvent[];
+  cachedRegistrations?: Registration[];
 }
 
 const DEFAULT_DEMO_SETTINGS: DemoSettings = {
@@ -62,48 +58,9 @@ const DEFAULT_DEMO_SETTINGS: DemoSettings = {
   sessionExpired: false,
 };
 
-const INITIAL_REGISTRATIONS: Registration[] = [
-  {
-    code: 'CNX-4821-7F',
-    eventId: 'evt-photo-walk',
-    userId: 'usr-hamza',
-    attendeeName: 'Hamza Raza',
-    attendeeEmail: 'hamza@example.com',
-    quantity: 1,
-    totalRs: 500,
-    paymentMethod: 'Mobile wallet',
-    createdAt: '2026-11-11T10:15:00.000Z',
-    status: 'ticket_ready',
-  },
-  {
-    code: 'CNX-3109-2B',
-    eventId: 'evt-futsal-night',
-    userId: 'usr-hamza',
-    attendeeName: 'Hamza Raza',
-    attendeeEmail: 'hamza@example.com',
-    quantity: 1,
-    totalRs: 0,
-    createdAt: '2026-11-12T08:40:00.000Z',
-    status: 'registered',
-  },
-];
-
-function createDefaultPersistedState(): PersistedState {
+function createDefaultPrefs(): PersistedLocalPrefs {
   return {
     hasCompletedOnboarding: false,
-    users: seedUsers as User[],
-    currentUserId: null,
-    communities: seedCommunities as Community[],
-    events: seedEvents as ConnexaEvent[],
-    joinedCommunityIdsByUser: {
-      'usr-hamza': ['comm-tech-society'],
-      'usr-sana': ['comm-photography-faisalabad'],
-    },
-    pendingCommunityIdsByUser: {
-      'usr-hamza': ['comm-photography-faisalabad'],
-    },
-    waitlistEventIdsByUser: {},
-    registrations: INITIAL_REGISTRATIONS,
     eventDraft: null,
     communityFilters: {
       interest: 'All',
@@ -120,12 +77,12 @@ function createDefaultPersistedState(): PersistedState {
   };
 }
 
-function loadState(): PersistedState {
+function loadPrefs(): PersistedLocalPrefs {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultPersistedState();
-    const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    const fallback = createDefaultPersistedState();
+    if (!raw) return createDefaultPrefs();
+    const parsed = JSON.parse(raw) as Partial<PersistedLocalPrefs>;
+    const fallback = createDefaultPrefs();
     return {
       ...fallback,
       ...parsed,
@@ -133,14 +90,16 @@ function loadState(): PersistedState {
       eventFilters: { ...fallback.eventFilters, ...(parsed.eventFilters || {}) },
     };
   } catch {
-    return createDefaultPersistedState();
+    return createDefaultPrefs();
   }
 }
 
 function generateConfirmationCode(): string {
   const digits = Math.floor(1000 + Math.random() * 9000);
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const suffix = chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)];
+  const suffix =
+    chars[Math.floor(Math.random() * chars.length)] +
+    chars[Math.floor(Math.random() * chars.length)];
   return `CNX-${digits}-${suffix}`;
 }
 
@@ -174,13 +133,83 @@ function formatEventDateDisplays(dateISO: string, timeStr: string, venue: string
   };
 }
 
+// DB row mappers
+function mapDbCommunity(row: Record<string, unknown>): Community {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    interest: row.interest as Interest,
+    memberCount: Number(row.member_count ?? 1),
+    organizerName: String(row.organizer_name ?? 'Organizer'),
+    organizerId: String(row.organizer_id ?? ''),
+    isPublic: Boolean(row.is_public),
+    verified: Boolean(row.verified),
+    nextEventSummary: String(row.next_event_summary ?? 'No upcoming event yet'),
+    icon: (row.icon as CommunityCategoryIcon) || 'code',
+    image: row.image ? String(row.image) : undefined,
+    about: String(row.about ?? ''),
+    isActiveSortScore: Number(row.is_active_sort_score ?? 80),
+  };
+}
+
+function mapDbEvent(row: Record<string, unknown>): ConnexaEvent {
+  return {
+    id: String(row.id),
+    title: String(row.title),
+    communityId: String(row.community_id),
+    communityName: String(row.community_name),
+    interest: row.interest as Interest,
+    dateISO: String(row.date_iso),
+    dayLabel: String(row.day_label),
+    monthLabel: String(row.month_label),
+    dateTimeDisplay: String(row.date_time_display),
+    shortMetaDisplay: String(row.short_meta_display),
+    timeStr: String(row.time_str),
+    venue: String(row.venue),
+    priceRs: Number(row.price_rs ?? 0),
+    totalSeats: Number(row.total_seats ?? 1),
+    seatsLeft: Number(row.seats_left ?? 0),
+    organizerRegisteredCount:
+      row.organizer_registered_count !== null && row.organizer_registered_count !== undefined
+        ? Number(row.organizer_registered_count)
+        : undefined,
+    verified: Boolean(row.verified),
+    image: row.image ? String(row.image) : undefined,
+    about: String(row.about ?? ''),
+    status: (row.status as 'upcoming' | 'ended') || 'upcoming',
+    thisWeekend: Boolean(row.this_weekend),
+    similarEventIds: Array.isArray(row.similar_event_ids)
+      ? (row.similar_event_ids as string[])
+      : [],
+  };
+}
+
+function mapDbRegistration(row: Record<string, unknown>): Registration {
+  return {
+    code: String(row.code),
+    eventId: String(row.event_id),
+    userId: String(row.user_id),
+    attendeeName: String(row.attendee_name),
+    attendeeEmail: String(row.attendee_email),
+    quantity: Number(row.quantity ?? 1),
+    totalRs: Number(row.total_rs ?? 0),
+    paymentMethod: (row.payment_method as Registration['paymentMethod']) || undefined,
+    createdAt: String(row.created_at ?? new Date().toISOString()),
+    status: (row.status as Registration['status']) || 'registered',
+  };
+}
+
+export type AuthResult =
+  | { ok: true; user: User; needsConfirmation?: false }
+  | { ok: true; needsConfirmation: true; user?: undefined }
+  | { ok: false; error: string };
+
 interface AppContextValue {
   hasCompletedOnboarding: boolean;
   completeOnboarding: () => void;
   language: 'en';
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   currentUser: User | null;
-  users: User[];
   communities: Community[];
   events: ConnexaEvent[];
   joinedCommunityIds: string[];
@@ -198,15 +227,15 @@ interface AppContextValue {
   setPendingJoinAction: (action: PendingJoinAction) => void;
 
   // Auth
-  login: (email: string, password: string) => { ok: true; user: User } | { ok: false; error: string };
-  signup: (name: string, email: string, password: string, interests: Interest[]) => { ok: true; user: User } | { ok: false; error: string };
-  logout: () => void;
-  updateProfile: (updates: Partial<Pick<User, 'name' | 'interests' | 'notificationsEnabled'>>) => void;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  signup: (name: string, email: string, password: string, interests: Interest[]) => Promise<AuthResult>;
+  logout: () => Promise<void>;
+  updateProfile: (updates: Partial<Pick<User, 'name' | 'interests' | 'notificationsEnabled'>>) => Promise<void>;
 
   // Communities
   joinCommunity: (communityId: string, silent?: boolean) => 'joined' | 'pending' | 'needs_auth';
   leaveCommunity: (communityId: string, silent?: boolean) => void;
-  createCommunity: (data: { name: string; interest: Interest; isPublic: boolean; about: string }) => Community;
+  createCommunity: (data: { name: string; interest: Interest; isPublic: boolean; about: string }) => Promise<Community>;
 
   // Events & Registrations
   registerForEvent: (params: {
@@ -215,12 +244,17 @@ interface AppContextValue {
     attendeeEmail: string;
     quantity: number;
     paymentMethod?: 'Mobile wallet' | 'Debit / credit card';
-  }) => Registration;
-  cancelRegistration: (code: string) => void;
-  joinWaitlist: (eventId: string) => void;
-  publishEvent: (draft: EventDraft) => ConnexaEvent;
-  cancelEventAsOrganizer: (eventId: string) => void;
-  updateEventAsOrganizer: (eventId: string, updates: Partial<ConnexaEvent>) => void;
+  }) => Promise<Registration>;
+  cancelRegistration: (code: string) => Promise<void>;
+  joinWaitlist: (eventId: string) => Promise<void>;
+  publishEvent: (draft: EventDraft) => Promise<ConnexaEvent>;
+  cancelEventAsOrganizer: (eventId: string) => Promise<void>;
+  updateEventAsOrganizer: (eventId: string, updates: Partial<ConnexaEvent>) => Promise<void>;
+  submitReportOrSupport: (
+    kind: 'report_community' | 'report_event' | 'report_fake' | 'support',
+    targetName: string | null,
+    message: string
+  ) => Promise<void>;
 
   // Feedback / Toast / Dialogs
   toast: ToastState | null;
@@ -242,7 +276,21 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedState>(loadState);
+  const [prefs, setPrefs] = useState<PersistedLocalPrefs>(loadPrefs);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [communities, setCommunities] = useState<Community[]>(
+    () => prefs.cachedCommunities ?? (seedCommunities as Community[])
+  );
+  const [events, setEvents] = useState<ConnexaEvent[]>(
+    () => prefs.cachedEvents ?? (seedEvents as ConnexaEvent[])
+  );
+  const [joinedCommunityIds, setJoinedCommunityIds] = useState<string[]>([]);
+  const [pendingCommunityIds, setPendingCommunityIds] = useState<string[]>([]);
+  const [waitlistEventIds, setWaitlistEventIds] = useState<string[]>([]);
+  const [registrations, setRegistrations] = useState<Registration[]>(
+    () => prefs.cachedRegistrations ?? []
+  );
+
   const [demoSettings, setDemoSettings] = useState<DemoSettings>(DEFAULT_DEMO_SETTINGS);
   const [demoPanelOpen, setDemoPanelOpen] = useState(false);
   const [notificationsDeniedOpen, setNotificationsDeniedOpen] = useState(false);
@@ -254,15 +302,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          ...prefs,
+          cachedCommunities: communities,
+          cachedEvents: events,
+          cachedRegistrations: registrations,
+        })
+      );
     } catch {
       // ignore quota errors
     }
-  }, [state]);
+  }, [prefs, communities, events, registrations]);
 
   const t = useCallback(
-    (key: TranslationKey, vars?: Record<string, string | number>) =>
-      translate('en', key, vars),
+    (key: TranslationKey, vars?: Record<string, string | number>) => translate('en', key, vars),
     []
   );
 
@@ -287,187 +342,139 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     []
   );
 
-  const currentUser = useMemo(
-    () => state.users.find((u) => u.id === state.currentUserId) || null,
-    [state.users, state.currentUserId]
-  );
-
-  // Auto-complete any pending community Join/Request as soon as auth succeeds
-  useEffect(() => {
-    if (!currentUser || !pendingJoinAction) return;
-    const { communityId } = pendingJoinAction;
-    const comm = state.communities.find((c) => c.id === communityId);
-    setPendingJoinAction(null);
-    if (!comm) return;
-
-    if (comm.isPublic) {
-      setState((prev) => {
-        const list = prev.joinedCommunityIdsByUser[currentUser.id] || [];
-        if (list.includes(communityId)) return prev;
-        return {
-          ...prev,
-          joinedCommunityIdsByUser: {
-            ...prev.joinedCommunityIdsByUser,
-            [currentUser.id]: [...list, communityId],
-          },
-          communities: prev.communities.map((c) =>
-            c.id === communityId ? { ...c, memberCount: c.memberCount + 1 } : c
-          ),
-        };
-      });
-      showToast('success', `You joined ${comm.name}`, 'Undo', () => {
-        setState((prev) => {
-          const list = prev.joinedCommunityIdsByUser[currentUser.id] || [];
-          const wasJoined = list.includes(communityId);
-          return {
-            ...prev,
-            joinedCommunityIdsByUser: {
-              ...prev.joinedCommunityIdsByUser,
-              [currentUser.id]: list.filter((id) => id !== communityId),
-            },
-            communities: wasJoined
-              ? prev.communities.map((c) =>
-                  c.id === communityId
-                    ? { ...c, memberCount: Math.max(0, c.memberCount - 1) }
-                    : c
-                )
-              : prev.communities,
-          };
-        });
-      });
-    } else {
-      setState((prev) => {
-        const list = prev.pendingCommunityIdsByUser[currentUser.id] || [];
-        if (list.includes(communityId)) return prev;
-        return {
-          ...prev,
-          pendingCommunityIdsByUser: {
-            ...prev.pendingCommunityIdsByUser,
-            [currentUser.id]: [...list, communityId],
-          },
-        };
-      });
-      showToast('info', 'Request sent. The organizer will review it.');
+  const refreshPublicCatalog = useCallback(async () => {
+    if (!supabase) return;
+    const [commRes, evtRes] = await Promise.all([
+      supabase.from('communities').select('*').order('is_active_sort_score', { ascending: false }),
+      supabase.from('events').select('*').order('date_iso', { ascending: true }),
+    ]);
+    if (!commRes.error && commRes.data && commRes.data.length > 0) {
+      setCommunities(commRes.data.map((r) => mapDbCommunity(r as Record<string, unknown>)));
     }
-  }, [currentUser, pendingJoinAction, state.communities, showToast]);
-
-  const joinedCommunityIds = useMemo(() => {
-    if (!currentUser) return [];
-    return state.joinedCommunityIdsByUser[currentUser.id] || [];
-  }, [currentUser, state.joinedCommunityIdsByUser]);
-
-  const pendingCommunityIds = useMemo(() => {
-    if (!currentUser) return [];
-    return state.pendingCommunityIdsByUser[currentUser.id] || [];
-  }, [currentUser, state.pendingCommunityIdsByUser]);
-
-  const waitlistEventIds = useMemo(() => {
-    if (!currentUser) return [];
-    return state.waitlistEventIdsByUser[currentUser.id] || [];
-  }, [currentUser, state.waitlistEventIdsByUser]);
-
-  const myRegistrations = useMemo(() => {
-    if (!currentUser) return [];
-    return state.registrations.filter((r) => r.userId === currentUser.id);
-  }, [currentUser, state.registrations]);
-
-  const completeOnboarding = useCallback(() => {
-    setState((prev) => ({ ...prev, hasCompletedOnboarding: true }));
+    if (!evtRes.error && evtRes.data && evtRes.data.length > 0) {
+      setEvents(evtRes.data.map((r) => mapDbEvent(r as Record<string, unknown>)));
+    }
   }, []);
 
-  const login = useCallback((email: string, password: string) => {
-    const normalized = email.trim().toLowerCase();
-    const found = state.users.find(
-      (u) => u.email.toLowerCase() === normalized && u.password === password
-    );
-    if (!found) {
-      return { ok: false as const, error: 'Wrong email or password. Try again.' };
-    }
-    setState((prev) => ({
-      ...prev,
-      hasCompletedOnboarding: true,
-      currentUserId: found.id,
-    }));
-    setDemoSettings((prev) => ({ ...prev, sessionExpired: false }));
-    return { ok: true as const, user: found };
-  }, [state.users]);
+  const loadUserWorkspace = useCallback(async (userId: string, fallbackEmail?: string, fallbackName?: string) => {
+    if (!supabase) return null;
 
-  const signup = useCallback(
-    (name: string, email: string, password: string, interests: Interest[]) => {
-      const normalized = email.trim().toLowerCase();
-      const exists = state.users.some((u) => u.email.toLowerCase() === normalized);
-      if (exists) {
-        return {
-          ok: false as const,
-          error: 'This email already has an account. Log in instead.',
-        };
-      }
-      const newUser: User = {
-        id: `usr-${Date.now()}`,
-        name: name.trim(),
-        email: normalized,
-        password,
-        role: 'member',
-        interests,
+    const [profRes, memRes, regRes, waitRes] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+      supabase.from('community_memberships').select('community_id, status').eq('user_id', userId),
+      supabase.from('registrations').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
+      supabase.from('waitlist_entries').select('event_id').eq('user_id', userId),
+    ]);
+
+    let loadedUser: User;
+    if (profRes.data) {
+      const p = profRes.data as Record<string, unknown>;
+      loadedUser = {
+        id: String(p.id),
+        name: String(p.name),
+        email: String(p.email),
+        password: '',
+        role: p.role === 'organizer' ? 'organizer' : 'member',
+        interests: Array.isArray(p.interests) ? (p.interests as Interest[]) : [],
+        notificationsEnabled: Boolean(p.notifications_enabled ?? true),
+      };
+    } else {
+      loadedUser = {
+        id: userId,
+        name: fallbackName || fallbackEmail?.split('@')[0] || 'Member',
+        email: fallbackEmail || '',
+        password: '',
+        role: fallbackEmail?.toLowerCase() === 'sana@example.com' ? 'organizer' : 'member',
+        interests: [],
         notificationsEnabled: true,
       };
-      setState((prev) => ({
-        ...prev,
-        hasCompletedOnboarding: true,
-        users: [...prev.users, newUser],
-        currentUserId: newUser.id,
-      }));
-      setDemoSettings((prev) => ({ ...prev, sessionExpired: false }));
-      return { ok: true as const, user: newUser };
-    },
-    [state.users]
-  );
+    }
 
-  const logout = useCallback(() => {
-    setState((prev) => ({ ...prev, currentUserId: null }));
-    showToast('info', 'You logged out');
-  }, [showToast]);
+    setCurrentUser(loadedUser);
 
-  const updateProfile = useCallback(
-    (updates: Partial<Pick<User, 'name' | 'interests' | 'notificationsEnabled'>>) => {
-      if (!currentUser) return;
-      setState((prev) => ({
-        ...prev,
-        users: prev.users.map((u) => (u.id === currentUser.id ? { ...u, ...updates } : u)),
-      }));
-    },
-    [currentUser]
-  );
+    if (memRes.data) {
+      setJoinedCommunityIds(
+        memRes.data.filter((m) => m.status === 'joined').map((m) => String(m.community_id))
+      );
+      setPendingCommunityIds(
+        memRes.data.filter((m) => m.status === 'pending').map((m) => String(m.community_id))
+      );
+    }
+
+    if (regRes.data) {
+      setRegistrations(regRes.data.map((r) => mapDbRegistration(r as Record<string, unknown>)));
+    }
+
+    if (waitRes.data) {
+      setWaitlistEventIds(waitRes.data.map((w) => String(w.event_id)));
+    }
+
+    return loadedUser;
+  }, []);
+
+  // Initial load & Supabase Auth session subscription
+  useEffect(() => {
+    void refreshPublicCatalog();
+    if (!supabase) return;
+
+    let mounted = true;
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      if (data.session?.user) {
+        const u = data.session.user;
+        void loadUserWorkspace(u.id, u.email, u.user_metadata?.name as string | undefined);
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      if (session?.user) {
+        const u = session.user;
+        void loadUserWorkspace(u.id, u.email, u.user_metadata?.name as string | undefined);
+      } else {
+        setCurrentUser(null);
+        setJoinedCommunityIds([]);
+        setPendingCommunityIds([]);
+        setWaitlistEventIds([]);
+        setRegistrations([]);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [loadUserWorkspace, refreshPublicCatalog]);
 
   const leaveCommunity = useCallback(
     (communityId: string, silent = false) => {
       if (!currentUser) return;
-      setState((prev) => {
-        const currentJoined = prev.joinedCommunityIdsByUser[currentUser.id] || [];
-        const currentPending = prev.pendingCommunityIdsByUser[currentUser.id] || [];
-        const wasJoined = currentJoined.includes(communityId);
-        return {
-          ...prev,
-          joinedCommunityIdsByUser: {
-            ...prev.joinedCommunityIdsByUser,
-            [currentUser.id]: currentJoined.filter((id) => id !== communityId),
-          },
-          pendingCommunityIdsByUser: {
-            ...prev.pendingCommunityIdsByUser,
-            [currentUser.id]: currentPending.filter((id) => id !== communityId),
-          },
-          communities: wasJoined
-            ? prev.communities.map((c) =>
-                c.id === communityId ? { ...c, memberCount: Math.max(0, c.memberCount - 1) } : c
-              )
-            : prev.communities,
-        };
-      });
+      const wasJoined = joinedCommunityIds.includes(communityId);
+      setJoinedCommunityIds((prev) => prev.filter((id) => id !== communityId));
+      setPendingCommunityIds((prev) => prev.filter((id) => id !== communityId));
+      if (wasJoined) {
+        setCommunities((prev) =>
+          prev.map((c) =>
+            c.id === communityId ? { ...c, memberCount: Math.max(0, c.memberCount - 1) } : c
+          )
+        );
+      }
+
+      if (supabase && !demoSettings.simulateOffline) {
+        void supabase
+          .from('community_memberships')
+          .delete()
+          .eq('community_id', communityId)
+          .eq('user_id', currentUser.id)
+          .then(() => refreshPublicCatalog());
+      }
+
       if (!silent) {
         showToast('info', 'Left community');
       }
     },
-    [currentUser, showToast]
+    [currentUser, joinedCommunityIds, demoSettings.simulateOffline, refreshPublicCatalog, showToast]
   );
 
   const joinCommunity = useCallback(
@@ -475,24 +482,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!currentUser) {
         return 'needs_auth';
       }
-      const comm = state.communities.find((c) => c.id === communityId);
+      const comm = communities.find((c) => c.id === communityId);
       if (!comm) return 'joined';
 
       if (comm.isPublic) {
-        setState((prev) => {
-          const list = prev.joinedCommunityIdsByUser[currentUser.id] || [];
-          if (list.includes(communityId)) return prev;
-          return {
-            ...prev,
-            joinedCommunityIdsByUser: {
-              ...prev.joinedCommunityIdsByUser,
-              [currentUser.id]: [...list, communityId],
-            },
-            communities: prev.communities.map((c) =>
-              c.id === communityId ? { ...c, memberCount: c.memberCount + 1 } : c
-            ),
-          };
-        });
+        if (!joinedCommunityIds.includes(communityId)) {
+          setJoinedCommunityIds((prev) => [...prev, communityId]);
+          setCommunities((prev) =>
+            prev.map((c) => (c.id === communityId ? { ...c, memberCount: c.memberCount + 1 } : c))
+          );
+
+          if (supabase && !demoSettings.simulateOffline) {
+            void supabase
+              .from('community_memberships')
+              .upsert(
+                { community_id: communityId, user_id: currentUser.id, status: 'joined' },
+                { onConflict: 'community_id,user_id' }
+              )
+              .then(() => refreshPublicCatalog());
+          }
+        }
         if (!silent) {
           showToast('success', `You joined ${comm.name}`, 'Undo', () => {
             leaveCommunity(communityId, true);
@@ -500,28 +509,172 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         return 'joined';
       } else {
-        setState((prev) => {
-          const list = prev.pendingCommunityIdsByUser[currentUser.id] || [];
-          if (list.includes(communityId)) return prev;
-          return {
-            ...prev,
-            pendingCommunityIdsByUser: {
-              ...prev.pendingCommunityIdsByUser,
-              [currentUser.id]: [...list, communityId],
-            },
-          };
-        });
+        if (!pendingCommunityIds.includes(communityId)) {
+          setPendingCommunityIds((prev) => [...prev, communityId]);
+          if (supabase && !demoSettings.simulateOffline) {
+            void supabase
+              .from('community_memberships')
+              .upsert(
+                { community_id: communityId, user_id: currentUser.id, status: 'pending' },
+                { onConflict: 'community_id,user_id' }
+              );
+          }
+        }
         if (!silent) {
           showToast('info', 'Request sent. The organizer will review it.');
         }
         return 'pending';
       }
     },
-    [currentUser, state.communities, showToast, leaveCommunity]
+    [
+      currentUser,
+      communities,
+      joinedCommunityIds,
+      pendingCommunityIds,
+      demoSettings.simulateOffline,
+      refreshPublicCatalog,
+      showToast,
+      leaveCommunity,
+    ]
+  );
+
+  // Auto-complete any pending community Join/Request as soon as auth succeeds
+  useEffect(() => {
+    if (!currentUser || !pendingJoinAction) return;
+    const { communityId } = pendingJoinAction;
+    setPendingJoinAction(null);
+    joinCommunity(communityId);
+  }, [currentUser, pendingJoinAction, joinCommunity]);
+
+  const completeOnboarding = useCallback(() => {
+    setPrefs((prev) => ({ ...prev, hasCompletedOnboarding: true }));
+  }, []);
+
+  const login = useCallback(
+    async (email: string, password: string): Promise<AuthResult> => {
+      if (!supabase) {
+        return { ok: false, error: 'Supabase is not configured.' };
+      }
+      const normalized = email.trim().toLowerCase();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: normalized,
+        password,
+      });
+
+      if (error || !data.user) {
+        return { ok: false, error: 'Wrong email or password. Try again.' };
+      }
+
+      setPrefs((prev) => ({ ...prev, hasCompletedOnboarding: true }));
+      setDemoSettings((prev) => ({ ...prev, sessionExpired: false }));
+      const loaded = await loadUserWorkspace(
+        data.user.id,
+        data.user.email,
+        data.user.user_metadata?.name as string | undefined
+      );
+      await refreshPublicCatalog();
+      return {
+        ok: true,
+        user: loaded ?? {
+          id: data.user.id,
+          name: data.user.email?.split('@')[0] || 'Member',
+          email: normalized,
+          password: '',
+          role: 'member',
+          interests: [],
+          notificationsEnabled: true,
+        },
+      };
+    },
+    [loadUserWorkspace, refreshPublicCatalog]
+  );
+
+  const signup = useCallback(
+    async (name: string, email: string, password: string, interests: Interest[]): Promise<AuthResult> => {
+      if (!supabase) {
+        return { ok: false, error: 'Supabase is not configured.' };
+      }
+      const normalized = email.trim().toLowerCase();
+      const { data, error } = await supabase.auth.signUp({
+        email: normalized,
+        password,
+        options: {
+          data: {
+            name: name.trim(),
+            interests,
+          },
+        },
+      });
+
+      if (error) {
+        const msg = error.message.toLowerCase();
+        if (msg.includes('already registered') || msg.includes('already exists')) {
+          return { ok: false, error: 'This email already has an account. Log in instead.' };
+        }
+        if (msg.includes('invalid')) {
+          return {
+            ok: false,
+            error: 'Please use a valid real email domain (e.g. gmail.com or outlook.com).',
+          };
+        }
+        return { ok: false, error: error.message };
+      }
+
+      setPrefs((prev) => ({ ...prev, hasCompletedOnboarding: true }));
+      setDemoSettings((prev) => ({ ...prev, sessionExpired: false }));
+
+      if (!data.session || !data.user) {
+        return { ok: true, needsConfirmation: true };
+      }
+
+      const loaded = await loadUserWorkspace(data.user.id, normalized, name.trim());
+      return {
+        ok: true,
+        user: loaded ?? {
+          id: data.user.id,
+          name: name.trim(),
+          email: normalized,
+          password: '',
+          role: 'member',
+          interests,
+          notificationsEnabled: true,
+        },
+      };
+    },
+    [loadUserWorkspace]
+  );
+
+  const logout = useCallback(async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setCurrentUser(null);
+    setJoinedCommunityIds([]);
+    setPendingCommunityIds([]);
+    setWaitlistEventIds([]);
+    setRegistrations([]);
+    showToast('info', 'You logged out');
+  }, [showToast]);
+
+  const updateProfile = useCallback(
+    async (updates: Partial<Pick<User, 'name' | 'interests' | 'notificationsEnabled'>>) => {
+      if (!currentUser) return;
+      setCurrentUser((prev) => (prev ? { ...prev, ...updates } : prev));
+      if (supabase && !demoSettings.simulateOffline) {
+        const payload: Record<string, unknown> = {};
+        if (updates.name !== undefined) payload.name = updates.name;
+        if (updates.interests !== undefined) payload.interests = updates.interests;
+        if (updates.notificationsEnabled !== undefined) {
+          payload.notifications_enabled = updates.notificationsEnabled;
+        }
+        await supabase.from('profiles').update(payload).eq('id', currentUser.id);
+      }
+    },
+    [currentUser, demoSettings.simulateOffline]
   );
 
   const createCommunity = useCallback(
-    (data: { name: string; interest: Interest; isPublic: boolean; about: string }) => {
+    async (data: { name: string; interest: Interest; isPublic: boolean; about: string }) => {
       const iconMap: Record<Interest, Community['icon']> = {
         'Tech and workshops': 'code',
         Photography: 'camera',
@@ -531,48 +684,80 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'Music and arts': 'music',
         Volunteering: 'heart',
       };
+      const imageMap: Record<Interest, string> = {
+        'Tech and workshops': '/images/tech-code.jpg',
+        Photography: '/images/photography-walk.jpg',
+        'Sports and fitness': '/images/futsal-sports.jpg',
+        Gaming: '/images/gaming-lounge.jpg',
+        'Books and learning': '/images/book-circle.svg',
+        'Music and arts': '/images/avatar-sana.jpg',
+        Volunteering: '/images/avatar-hamza.jpg',
+      };
+      const id = `comm-${Date.now()}`;
       const newComm: Community = {
-        id: `comm-${Date.now()}`,
+        id,
         name: data.name.trim(),
         interest: data.interest,
         memberCount: 1,
         organizerName: currentUser?.name || 'Organizer',
-        organizerId: currentUser?.id || 'usr-sana',
+        organizerId: currentUser?.id || '',
         isPublic: data.isPublic,
         verified: true,
         nextEventSummary: 'No upcoming event yet',
         icon: iconMap[data.interest] || 'code',
+        image: imageMap[data.interest],
         about: data.about.trim(),
         isActiveSortScore: 90,
       };
-      setState((prev) => ({
-        ...prev,
-        communities: [newComm, ...prev.communities],
-        joinedCommunityIdsByUser: currentUser
-          ? {
-              ...prev.joinedCommunityIdsByUser,
-              [currentUser.id]: [...(prev.joinedCommunityIdsByUser[currentUser.id] || []), newComm.id],
-            }
-          : prev.joinedCommunityIdsByUser,
-      }));
+
+      setCommunities((prev) => [newComm, ...prev]);
+      if (currentUser) {
+        setJoinedCommunityIds((prev) => [...prev, id]);
+      }
+
+      if (supabase && currentUser && !demoSettings.simulateOffline) {
+        const { error } = await supabase.from('communities').insert({
+          id,
+          name: newComm.name,
+          interest: newComm.interest,
+          member_count: 1,
+          organizer_name: newComm.organizerName,
+          organizer_id: currentUser.id,
+          is_public: newComm.isPublic,
+          verified: true,
+          next_event_summary: newComm.nextEventSummary,
+          icon: newComm.icon,
+          image: newComm.image,
+          about: newComm.about,
+          is_active_sort_score: 90,
+        });
+        if (!error) {
+          await supabase.from('community_memberships').insert({
+            community_id: id,
+            user_id: currentUser.id,
+            status: 'joined',
+          });
+        }
+      }
       return newComm;
     },
-    [currentUser]
+    [currentUser, demoSettings.simulateOffline]
   );
 
   const registerForEvent = useCallback(
-    (params: {
+    async (params: {
       eventId: string;
       attendeeName: string;
       attendeeEmail: string;
       quantity: number;
       paymentMethod?: 'Mobile wallet' | 'Debit / credit card';
-    }): Registration => {
-      const ev = state.events.find((e) => e.id === params.eventId);
+    }): Promise<Registration> => {
+      const ev = events.find((e) => e.id === params.eventId);
       const totalRs = ev ? ev.priceRs * params.quantity : 0;
       const code = generateConfirmationCode();
       const userId = currentUser?.id || 'guest';
-      const newReg: Registration = {
+
+      const optimisticReg: Registration = {
         code,
         eventId: params.eventId,
         userId,
@@ -585,10 +770,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         status: totalRs > 0 ? 'ticket_ready' : 'registered',
       };
 
-      setState((prev) => ({
-        ...prev,
-        registrations: [newReg, ...prev.registrations],
-        events: prev.events.map((e) =>
+      if (supabase && currentUser && !demoSettings.simulateOffline) {
+        const { data, error } = await supabase.rpc('book_event_seats', {
+          p_event_id: params.eventId,
+          p_code: code,
+          p_attendee_name: params.attendeeName.trim(),
+          p_attendee_email: params.attendeeEmail.trim(),
+          p_quantity: params.quantity,
+          p_payment_method: totalRs > 0 ? params.paymentMethod || 'Mobile wallet' : null,
+        });
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        const savedReg = data
+          ? mapDbRegistration(data as Record<string, unknown>)
+          : optimisticReg;
+
+        setRegistrations((prev) => [savedReg, ...prev]);
+        await refreshPublicCatalog();
+        return savedReg;
+      }
+
+      // Guest / offline fallback
+      setRegistrations((prev) => [optimisticReg, ...prev]);
+      setEvents((prev) =>
+        prev.map((e) =>
           e.id === params.eventId
             ? {
                 ...e,
@@ -599,22 +807,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     : undefined,
               }
             : e
-        ),
-      }));
-
-      return newReg;
+        )
+      );
+      return optimisticReg;
     },
-    [currentUser, state.events]
+    [currentUser, events, demoSettings.simulateOffline, refreshPublicCatalog]
   );
 
   const cancelRegistration = useCallback(
-    (code: string) => {
-      const target = state.registrations.find((r) => r.code === code);
+    async (code: string) => {
+      const target = registrations.find((r) => r.code === code);
       if (!target) return;
-      setState((prev) => ({
-        ...prev,
-        registrations: prev.registrations.filter((r) => r.code !== code),
-        events: prev.events.map((e) =>
+
+      setRegistrations((prev) => prev.filter((r) => r.code !== code));
+      setEvents((prev) =>
+        prev.map((e) =>
           e.id === target.eventId
             ? {
                 ...e,
@@ -625,44 +832,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                     : undefined,
               }
             : e
-        ),
-      }));
+        )
+      );
+
+      if (supabase && currentUser && !demoSettings.simulateOffline) {
+        await supabase.rpc('cancel_event_registration', { p_code: code });
+        await refreshPublicCatalog();
+      }
+
       showToast('info', 'Registration cancelled. Your seat is back.');
     },
-    [state.registrations, showToast]
+    [registrations, currentUser, demoSettings.simulateOffline, refreshPublicCatalog, showToast]
   );
 
   const joinWaitlist = useCallback(
-    (eventId: string) => {
+    async (eventId: string) => {
       if (!currentUser) {
         showToast('info', 'Joined waitlist');
         return;
       }
-      setState((prev) => {
-        const list = prev.waitlistEventIdsByUser[currentUser.id] || [];
-        if (list.includes(eventId)) return prev;
-        return {
-          ...prev,
-          waitlistEventIdsByUser: {
-            ...prev.waitlistEventIdsByUser,
-            [currentUser.id]: [...list, eventId],
-          },
-        };
-      });
+      if (!waitlistEventIds.includes(eventId)) {
+        setWaitlistEventIds((prev) => [...prev, eventId]);
+        if (supabase && !demoSettings.simulateOffline) {
+          await supabase
+            .from('waitlist_entries')
+            .upsert({ event_id: eventId, user_id: currentUser.id }, { onConflict: 'event_id,user_id' });
+        }
+      }
       showToast('success', "You're on the waitlist. We'll notify you if a seat opens.");
     },
-    [currentUser, showToast]
+    [currentUser, waitlistEventIds, demoSettings.simulateOffline, showToast]
   );
 
   const publishEvent = useCallback(
-    (draft: EventDraft): ConnexaEvent => {
-      const comm = state.communities.find((c) => c.id === draft.communityId);
+    async (draft: EventDraft): Promise<ConnexaEvent> => {
+      const comm = communities.find((c) => c.id === draft.communityId);
       const formatted = formatEventDateDisplays(draft.dateISO, draft.timeStr, draft.venue);
       const seatsNum = Math.max(1, parseInt(draft.seats, 10) || 30);
-      const priceNum = draft.entryType === 'free' ? 0 : Math.max(1, parseInt(draft.priceRs, 10) || 500);
+      const priceNum =
+        draft.entryType === 'free' ? 0 : Math.max(1, parseInt(draft.priceRs, 10) || 500);
 
+      const id = `evt-${Date.now()}`;
       const newEvent: ConnexaEvent = {
-        id: `evt-${Date.now()}`,
+        id,
         title: draft.name.trim(),
         communityId: draft.communityId,
         communityName: comm?.name || 'Photography Faisalabad',
@@ -679,6 +891,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         seatsLeft: seatsNum,
         organizerRegisteredCount: 0,
         verified: true,
+        image: comm?.image || '/images/photography-walk.jpg',
         about:
           draft.description.trim() ||
           `Hosted by ${comm?.name || 'Connexa community'}. Join us at ${draft.venue.trim()}.`,
@@ -686,42 +899,97 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         thisWeekend: formatted.isWeekend,
       };
 
-      setState((prev) => ({
-        ...prev,
-        events: [newEvent, ...prev.events],
-        eventDraft: null,
-      }));
+      if (supabase && currentUser && !demoSettings.simulateOffline) {
+        const { error } = await supabase.from('events').insert({
+          id: newEvent.id,
+          title: newEvent.title,
+          community_id: newEvent.communityId,
+          community_name: newEvent.communityName,
+          interest: newEvent.interest,
+          date_iso: newEvent.dateISO,
+          day_label: newEvent.dayLabel,
+          month_label: newEvent.monthLabel,
+          date_time_display: newEvent.dateTimeDisplay,
+          short_meta_display: newEvent.shortMetaDisplay,
+          time_str: newEvent.timeStr,
+          venue: newEvent.venue,
+          price_rs: newEvent.priceRs,
+          total_seats: newEvent.totalSeats,
+          seats_left: newEvent.seatsLeft,
+          organizer_registered_count: 0,
+          verified: true,
+          image: newEvent.image,
+          about: newEvent.about,
+          status: 'upcoming',
+          this_weekend: Boolean(newEvent.thisWeekend),
+          similar_event_ids: [],
+          created_by: currentUser.id,
+        });
+        if (error) {
+          throw new Error(error.message);
+        }
+      }
+
+      setEvents((prev) => [newEvent, ...prev]);
+      setPrefs((prev) => ({ ...prev, eventDraft: null }));
       return newEvent;
     },
-    [state.communities]
+    [communities, currentUser, demoSettings.simulateOffline]
   );
 
   const cancelEventAsOrganizer = useCallback(
-    (eventId: string) => {
-      setState((prev) => ({
-        ...prev,
-        events: prev.events.filter((e) => e.id !== eventId),
-        registrations: prev.registrations.filter((r) => r.eventId !== eventId),
-      }));
+    async (eventId: string) => {
+      setEvents((prev) => prev.filter((e) => e.id !== eventId));
+      setRegistrations((prev) => prev.filter((r) => r.eventId !== eventId));
+      if (supabase && currentUser && !demoSettings.simulateOffline) {
+        await supabase.from('events').delete().eq('id', eventId);
+      }
       showToast('info', 'Event cancelled');
     },
-    [showToast]
+    [currentUser, demoSettings.simulateOffline, showToast]
   );
 
-  const updateEventAsOrganizer = useCallback((eventId: string, updates: Partial<ConnexaEvent>) => {
-    setState((prev) => ({
-      ...prev,
-      events: prev.events.map((e) => (e.id === eventId ? { ...e, ...updates } : e)),
-    }));
-  }, []);
+  const updateEventAsOrganizer = useCallback(
+    async (eventId: string, updates: Partial<ConnexaEvent>) => {
+      setEvents((prev) => prev.map((e) => (e.id === eventId ? { ...e, ...updates } : e)));
+      if (supabase && currentUser && !demoSettings.simulateOffline) {
+        const payload: Record<string, unknown> = {};
+        if (updates.title !== undefined) payload.title = updates.title;
+        if (updates.venue !== undefined) payload.venue = updates.venue;
+        if (updates.totalSeats !== undefined) payload.total_seats = updates.totalSeats;
+        if (updates.priceRs !== undefined) payload.price_rs = updates.priceRs;
+        if (updates.about !== undefined) payload.about = updates.about;
+        await supabase.from('events').update(payload).eq('id', eventId);
+      }
+    },
+    [currentUser, demoSettings.simulateOffline]
+  );
 
-  const setEventDraft = useCallback((draft: EventDraft | null) => {
-    setState((prev) => ({ ...prev, eventDraft: draft }));
+  const submitReportOrSupport = useCallback(
+    async (
+      kind: 'report_community' | 'report_event' | 'report_fake' | 'support',
+      targetName: string | null,
+      message: string
+    ) => {
+      if (supabase && !demoSettings.simulateOffline) {
+        await supabase.from('reports_and_messages').insert({
+          kind,
+          target_name: targetName,
+          message,
+          user_id: currentUser?.id ?? null,
+        });
+      }
+    },
+    [currentUser, demoSettings.simulateOffline]
+  );
+
+  const setEventDraft = useCallback((eventDraft: EventDraft | null) => {
+    setPrefs((prev) => ({ ...prev, eventDraft }));
   }, []);
 
   const setCommunityFilters = useCallback(
     (updater: CommunityFilters | ((prev: CommunityFilters) => CommunityFilters)) => {
-      setState((prev) => ({
+      setPrefs((prev) => ({
         ...prev,
         communityFilters:
           typeof updater === 'function' ? updater(prev.communityFilters) : updater,
@@ -732,7 +1000,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setEventFilters = useCallback(
     (updater: EventFilters | ((prev: EventFilters) => EventFilters)) => {
-      setState((prev) => ({
+      setPrefs((prev) => ({
         ...prev,
         eventFilters: typeof updater === 'function' ? updater(prev.eventFilters) : updater,
       }));
@@ -780,33 +1048,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const resetDemoData = useCallback(() => {
-    const fresh = createDefaultPersistedState();
+    const fresh = createDefaultPrefs();
     fresh.hasCompletedOnboarding = true;
-    setState(fresh);
+    setPrefs(fresh);
     setDemoSettings(DEFAULT_DEMO_SETTINGS);
     setPendingJoinAction(null);
-    showToast('info', 'Demo data reset');
-  }, [showToast]);
+    if (supabase) {
+      void supabase.auth.signOut();
+    }
+    setCurrentUser(null);
+    void refreshPublicCatalog();
+    showToast('info', 'Demo filters & session reset');
+  }, [refreshPublicCatalog, showToast]);
+
+  const myRegistrations = useMemo(() => {
+    if (!currentUser) return registrations;
+    return registrations.filter((r) => r.userId === currentUser.id);
+  }, [currentUser, registrations]);
 
   const value: AppContextValue = {
-    hasCompletedOnboarding: state.hasCompletedOnboarding,
+    hasCompletedOnboarding: prefs.hasCompletedOnboarding,
     completeOnboarding,
     language: 'en',
     t,
     currentUser,
-    users: state.users,
-    communities: state.communities,
-    events: state.events,
+    communities,
+    events,
     joinedCommunityIds,
     pendingCommunityIds,
     waitlistEventIds,
     myRegistrations,
-    allRegistrations: state.registrations,
-    eventDraft: state.eventDraft,
+    allRegistrations: registrations,
+    eventDraft: prefs.eventDraft,
     setEventDraft,
-    communityFilters: state.communityFilters,
+    communityFilters: prefs.communityFilters,
     setCommunityFilters,
-    eventFilters: state.eventFilters,
+    eventFilters: prefs.eventFilters,
     setEventFilters,
     pendingJoinAction,
     setPendingJoinAction,
@@ -823,6 +1100,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     publishEvent,
     cancelEventAsOrganizer,
     updateEventAsOrganizer,
+    submitReportOrSupport,
     toast,
     showToast,
     dismissToast,

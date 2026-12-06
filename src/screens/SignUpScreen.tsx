@@ -64,7 +64,7 @@ export const SignUpScreen: React.FC = () => {
     navigate(returnTo, { replace: true });
   };
 
-  const handleSignUpSubmit = (e: React.FormEvent) => {
+  const handleSignUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched({ name: true, email: true, password: true });
     setFormBannerError('');
@@ -75,19 +75,22 @@ export const SignUpScreen: React.FC = () => {
     if (!validName || !validEmail || !validPassword) return;
 
     setSubmitting(true);
-    window.setTimeout(() => {
-      const res = signup(name, email, password, interests);
-      setSubmitting(false);
-      if (!res.ok) {
-        setFormBannerError(res.error);
-        return;
-      }
-      showToast('success', `Welcome to Connexa, ${res.user.name.split(' ')[0]}!`);
-      finishAuthSuccess();
-    }, 600);
+    const res = await signup(name, email, password, interests);
+    setSubmitting(false);
+    if (!res.ok) {
+      setFormBannerError(res.error);
+      return;
+    }
+    if (res.needsConfirmation) {
+      showToast('info', 'Account created! Please check your email to confirm, then log in.');
+      setMode('login');
+      return;
+    }
+    showToast('success', `Welcome to Connexa, ${res.user.name.split(' ')[0]}!`);
+    finishAuthSuccess();
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginTouched({ email: true, password: true });
     setFormBannerError('');
@@ -95,16 +98,16 @@ export const SignUpScreen: React.FC = () => {
     if (!EMAIL_RE.test(loginEmail.trim()) || loginPassword.length < 8) return;
 
     setSubmitting(true);
-    window.setTimeout(() => {
-      const res = login(loginEmail, loginPassword);
-      setSubmitting(false);
-      if (!res.ok) {
-        setFormBannerError(res.error);
-        return;
-      }
+    const res = await login(loginEmail, loginPassword);
+    setSubmitting(false);
+    if (!res.ok) {
+      setFormBannerError(res.error);
+      return;
+    }
+    if (res.user) {
       showToast('success', `Welcome back, ${res.user.name.split(' ')[0]}`);
-      finishAuthSuccess();
-    }, 550);
+    }
+    finishAuthSuccess();
   };
 
   return (

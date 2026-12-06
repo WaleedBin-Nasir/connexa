@@ -44,13 +44,13 @@ export const OrganizerToolsScreen: React.FC = () => {
     return events.filter((e) => e.status === 'upcoming' && commIds.has(e.communityId));
   }, [events, myCommunities]);
 
-  const handleCreateCommunity = (e: React.FormEvent) => {
+  const handleCreateCommunity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commName.trim()) {
       setCommError('Enter a community name.');
       return;
     }
-    const created = createCommunity({
+    const created = await createCommunity({
       name: commName,
       interest: commInterest,
       isPublic: commVisibility === 'public',

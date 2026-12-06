@@ -1,6 +1,6 @@
 # Connexa — Communities & Events (CS3014 Phase 4)
 
-**Connexa** is a mobile-first, installable Progressive Web App (PWA) built with React 18, TypeScript, and Vite for discovering local communities, workshops, and events in one place. It implements the **Violet Glow** design system and covers all member and organizer flows (S-01 through S-16 plus first-launch onboarding), complete with simulated network latency (`500–900 ms`), persistent `localStorage` state, and reachable empty, loading, offline, and error states.
+**Connexa** is a mobile-first, installable Progressive Web App (PWA) built with React 18, TypeScript, Vite, and **Supabase** (PostgreSQL + Auth + RLS) for discovering local communities, workshops, and events in one place. It covers all member and organizer flows (S-01 through S-16 plus first-launch onboarding), atomic seat reservations, offline ticket caching, and reachable empty, loading, offline, and error states.
 
 ## Quick Start
 
@@ -42,10 +42,11 @@ Tap the **Connexa** logo in the top-left of the root header **5 times** (within 
 
 ```
 src/
-├── components/   # Reusable Design System primitives (Button, InputField, Chip, Tag, Header, TabBar, Cards, Feedback, DemoPanel)
-├── context/      # AppContext with localStorage persistence & pending join auth resume
-├── data/         # Local mock JSON datasets (users, communities, events, help FAQs) and constants
+├── components/   # Reusable UI primitives (Button, InputField, Chip, Tag, Header, TabBar, Cards, Feedback, DemoPanel)
+├── context/      # AppContext backed by Supabase Auth + Postgres + local offline cache
+├── data/         # Fallback local JSON datasets & constants
 ├── hooks/        # useSimulatedLoad hook (520–840 ms latency + offline/server error hooks)
+├── lib/          # Supabase client initialization (src/lib/supabase.ts)
 ├── screens/      # Welcome + S-01 through S-16 screens
 └── styles/       # Electric Cobalt & Acid Lime CSS design tokens & mobile-frame shell
 ```

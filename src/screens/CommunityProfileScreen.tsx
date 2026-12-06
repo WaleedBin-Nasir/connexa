@@ -25,6 +25,7 @@ export const CommunityProfileScreen: React.FC = () => {
     joinCommunity,
     leaveCommunity,
     setPendingJoinAction,
+    submitReportOrSupport,
     showToast,
     language,
     t,
@@ -90,6 +91,7 @@ export const CommunityProfileScreen: React.FC = () => {
       setReportError('Please enter a short reason.');
       return;
     }
+    void submitReportOrSupport('report_community', community.name, reportReason.trim());
     setReportOpen(false);
     setReportReason('');
     setReportError('');

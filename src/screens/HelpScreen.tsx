@@ -15,7 +15,7 @@ const FAQS = faqData as HelpFaqItem[];
 
 export const HelpScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { showToast, updateDemoSettings, t } = useApp();
+  const { showToast, submitReportOrSupport, updateDemoSettings, t } = useApp();
   const { status, retry } = useSimulatedLoad('help');
 
   const [openFaqId, setOpenFaqId] = useState<string | null>('faq-join');
@@ -34,6 +34,7 @@ export const HelpScreen: React.FC = () => {
       setReportError('Please enter both the event name and a reason.');
       return;
     }
+    void submitReportOrSupport('report_fake', fakeEventName.trim(), fakeReason.trim());
     setReportOpen(false);
     setFakeEventName('');
     setFakeReason('');
@@ -47,6 +48,7 @@ export const HelpScreen: React.FC = () => {
       setSupportError('Enter a message for our support team.');
       return;
     }
+    void submitReportOrSupport('support', null, supportMsg.trim());
     setSupportOpen(false);
     setSupportMsg('');
     setSupportError('');

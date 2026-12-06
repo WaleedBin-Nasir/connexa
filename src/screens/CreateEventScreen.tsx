@@ -149,7 +149,7 @@ export const CreateEventScreen: React.FC = () => {
     }
   };
 
-  const handlePublish = (e?: React.FormEvent) => {
+  const handlePublish = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setTouched({
       name: true,
@@ -165,17 +165,19 @@ export const CreateEventScreen: React.FC = () => {
     setPublishError(false);
     setPublishing(true);
 
-    window.setTimeout(() => {
-      if (demoSettings.failNextPublish) {
+    if (demoSettings.failNextPublish) {
+      window.setTimeout(() => {
         setPublishing(false);
         setPublishError(true);
         updateDemoSettings({ failNextPublish: false });
         topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
+      }, 450);
+      return;
+    }
 
+    try {
       if (editingEvent) {
-        updateEventAsOrganizer(editingEvent.id, {
+        await updateEventAsOrganizer(editingEvent.id, {
           title: form.name.trim(),
           venue: form.venue.trim(),
           totalSeats: seatsNum,
@@ -188,10 +190,14 @@ export const CreateEventScreen: React.FC = () => {
         return;
       }
 
-      const created = publishEvent(form);
+      const created = await publishEvent(form);
       setPublishing(false);
       navigate(`/organizer/published?eventId=${created.id}`, { replace: true });
-    }, 700);
+    } catch {
+      setPublishing(false);
+      setPublishError(true);
+      topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   return (

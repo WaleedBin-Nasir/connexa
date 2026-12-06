@@ -57,19 +57,22 @@ export const RegisterReviewScreen: React.FC = () => {
   const totalRs = event.priceRs * formState.quantity;
   const isPaid = totalRs > 0;
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     setPaymentError(false);
     setConfirming(true);
 
-    window.setTimeout(() => {
-      if (isPaid && demoSettings.failNextPayment) {
+    if (isPaid && demoSettings.failNextPayment) {
+      window.setTimeout(() => {
         setConfirming(false);
         setPaymentError(true);
         updateDemoSettings({ failNextPayment: false });
         topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
-      const reg = registerForEvent({
+      }, 450);
+      return;
+    }
+
+    try {
+      const reg = await registerForEvent({
         eventId: event.id,
         attendeeName: formState.attendeeName,
         attendeeEmail: formState.attendeeEmail,
@@ -78,7 +81,11 @@ export const RegisterReviewScreen: React.FC = () => {
       });
       setConfirming(false);
       navigate(`/ticket/${reg.code}`, { replace: true });
-    }, 700);
+    } catch {
+      setConfirming(false);
+      setPaymentError(true);
+      topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   return (
