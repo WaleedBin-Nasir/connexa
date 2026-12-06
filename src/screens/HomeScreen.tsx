@@ -34,8 +34,8 @@ export const HomeScreen: React.FC = () => {
   const [selectedInterest, setSelectedInterest] = useState<Interest>('Tech and workshops');
   const { status, retry } = useSimulatedLoad('home');
 
-  const firstName = currentUser ? currentUser.name.split(' ')[0] : 'Hamza';
-  const greeting = currentUser ? `Hi, ${firstName}` : 'Hi, Hamza';
+  const firstName = currentUser ? currentUser.name.split(' ')[0] : '';
+  const greeting = currentUser ? `Hi, ${firstName}` : 'Hi, there';
 
   const featuredCommunities = useMemo(() => {
     const matching = communities.filter((c) => c.interest === selectedInterest);

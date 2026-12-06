@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Button } from './Button';
@@ -40,6 +40,50 @@ export const DemoPanel: React.FC = () => {
     setNotificationsDeniedOpen,
   } = useApp();
 
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!demoPanelOpen) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const container = sheetRef.current;
+    if (container) {
+      const focusable = container.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      focusable[0]?.focus();
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDemoPanelOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && container) {
+        const focusable = Array.from(
+          container.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      prevFocus?.focus?.();
+    };
+  }, [demoPanelOpen, setDemoPanelOpen]);
+
   if (!demoPanelOpen) return null;
 
   return (
@@ -49,7 +93,13 @@ export const DemoPanel: React.FC = () => {
         if (e.target === e.currentTarget) setDemoPanelOpen(false);
       }}
     >
-      <div className={styles.sheet} role="dialog" aria-modal="true" aria-label="Demo control panel">
+      <div
+        ref={sheetRef}
+        className={styles.sheet}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Demo control panel"
+      >
         <div className={styles.header}>
           <div>
             <h2 className="type-h2">Demo Panel</h2>
