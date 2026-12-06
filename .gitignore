@@ -4,6 +4,7 @@ dist
 dist-ssr
 *.local
 *.tsbuildinfo
+.vercel
 
 # Logs
 npm-debug.log*
@@ -17,3 +18,5 @@ pnpm-debug.log*
 .idea
 .DS_Store
 Thumbs.db
+
+.vercel

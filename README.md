@@ -47,11 +47,13 @@ src/
 ├── data/         # Local mock JSON datasets (users, communities, events, help FAQs) and constants
 ├── hooks/        # useSimulatedLoad hook (520–840 ms latency + offline/server error hooks)
 ├── screens/      # Welcome + S-01 through S-16 screens
-└── styles/       # Violet Glow CSS design tokens & global responsive mobile-frame shell
+└── styles/       # Electric Cobalt & Acid Lime CSS design tokens & mobile-frame shell
 ```
 
 ## Deployment & PWA Install
 
+- **Live URL (Vercel):** https://connexa-nine.vercel.app
+- **GitHub Repository:** https://github.com/WaleedBin-Nasir/connexa
 - Configured with `HashRouter` for zero-config static hosting on **Vercel** (`vercel.json`) or **Netlify** (`netlify.toml`).
 - Includes `vite-plugin-pwa` manifest (`192×192`, `512×512`, `maskable` icons) and Workbox offline shell caching. In Chrome/Edge/Android, use **Install Connexa** from the browser address bar or menu.
 
