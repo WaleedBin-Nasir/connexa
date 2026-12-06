@@ -1,0 +1,29 @@
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  height: 48px;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.option {
+  border: none;
+  background: transparent;
+  border-radius: 11px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.active {
+  background: var(--gradient-brand);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}

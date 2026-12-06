@@ -1,0 +1,22 @@
+[
+  {
+    "id": "faq-join",
+    "question": "How do I join a community?",
+    "answer": "Open a community and tap Join. Private communities show Request to join."
+  },
+  {
+    "id": "faq-ticket",
+    "question": "How do I get my ticket?",
+    "answer": "Open any upcoming event, tap Buy ticket or Register, confirm your details, and your QR ticket will be saved in My Activity for offline access."
+  },
+  {
+    "id": "faq-organizer",
+    "question": "How do I become an organizer?",
+    "answer": "Organizers are verified community leads. Use Contact support below to request organizer access for your campus club or local group."
+  },
+  {
+    "id": "faq-cancel",
+    "question": "How do I cancel my registration?",
+    "answer": "Go to My Activity, find your upcoming event, and tap Cancel registration. Your seat immediately returns to the event."
+  }
+]

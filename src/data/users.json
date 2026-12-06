@@ -1,0 +1,20 @@
+[
+  {
+    "id": "usr-hamza",
+    "name": "Hamza Raza",
+    "email": "hamza@example.com",
+    "password": "Connexa123",
+    "role": "member",
+    "interests": ["Tech and workshops", "Photography", "Sports and fitness"],
+    "notificationsEnabled": true
+  },
+  {
+    "id": "usr-sana",
+    "name": "Sana Iqbal",
+    "email": "sana@example.com",
+    "password": "Connexa123",
+    "role": "organizer",
+    "interests": ["Photography", "Music and arts", "Gaming"],
+    "notificationsEnabled": true
+  }
+]

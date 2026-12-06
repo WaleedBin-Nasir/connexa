@@ -1,0 +1,254 @@
+/* Toast */
+.toastHost {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 88px;
+  z-index: 60;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.toast {
+  pointer-events: auto;
+  width: 100%;
+  background: #14183A;
+  color: #FFFFFF;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-dialog);
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  min-height: 52px;
+}
+
+.toastAccent {
+  width: 6px;
+  flex-shrink: 0;
+}
+
+.toastSuccess {
+  background: #24B47E;
+}
+
+.toastError {
+  background: #E5484D;
+}
+
+.toastInfo {
+  background: #5B8DEF;
+}
+
+.toastBody {
+  flex: 1;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.toastAction {
+  background: transparent;
+  border: none;
+  color: #D4CBFF;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 12px;
+  min-height: 48px;
+  flex-shrink: 0;
+}
+
+/* Dialog */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 80;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 312px;
+  background: var(--color-surface);
+  border-radius: var(--radius-dialog);
+  padding: 24px;
+  box-shadow: var(--shadow-dialog);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dialogBody {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.dialogActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Banner */
+.banner {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.bannerFullBleed {
+  border-radius: 0;
+}
+
+.bannerOffline {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.bannerError {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+.bannerSuccess {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.bannerLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bannerBtn {
+  background: transparent;
+  border: 1px solid currentColor;
+  color: inherit;
+  border-radius: 10px;
+  padding: 6px 12px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* State Block */
+.stateBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 16px;
+  gap: 12px;
+}
+
+.stateCircle {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.stateCircleError {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+.stateCircleOffline {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.stateBody {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-text-secondary);
+  max-width: 280px;
+  margin: 0;
+}
+
+.stateActions {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 260px;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* Loading & Skeleton */
+.loadingHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.loadingSpinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid var(--color-primary-soft);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+.skeletonCard {
+  height: 100px;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.skeletonTile {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-tile);
+  background: var(--color-skeleton);
+  flex-shrink: 0;
+}
+
+.skeletonLines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeletonLine {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--color-skeleton);
+}
