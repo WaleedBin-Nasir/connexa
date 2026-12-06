@@ -29,6 +29,7 @@ export const EventsScreen: React.FC = () => {
     setEventFilters,
     demoSettings,
     updateDemoSettings,
+    t,
   } = useApp();
 
   const [openPicker, setOpenPicker] = useState<'date' | 'location' | null>(null);
@@ -69,14 +70,14 @@ export const EventsScreen: React.FC = () => {
     <>
       <Header variant="root" />
       <div className="screen-scroll">
-        <HeroStrip title="Events" />
+        <HeroStrip title={t('events')} />
 
         {demoSettings.simulateOffline && (
           <Banner
             kind="offline"
             fullBleed
-            message="No internet. Showing saved data."
-            actionLabel="Retry"
+            message={t('offlineBanner')}
+            actionLabel={t('retry')}
             onAction={() => {
               updateDemoSettings({ simulateOffline: false });
               retry();
@@ -90,8 +91,8 @@ export const EventsScreen: React.FC = () => {
             value={eventFilters.tab}
             onChange={(tab) => setEventFilters((prev) => ({ ...prev, tab }))}
             options={[
-              { value: 'upcoming', label: 'Upcoming' },
-              { value: 'ended', label: 'Ended' },
+              { value: 'upcoming', label: t('upcoming') },
+              { value: 'ended', label: t('ended') },
             ]}
           />
 
@@ -99,7 +100,7 @@ export const EventsScreen: React.FC = () => {
             <Chip
               label={
                 eventFilters.dateFilter === 'All dates'
-                  ? 'Date'
+                  ? t('date')
                   : eventFilters.dateFilter
               }
               hasDropdown
@@ -109,7 +110,7 @@ export const EventsScreen: React.FC = () => {
             <Chip
               label={
                 eventFilters.location === 'All locations'
-                  ? 'Location'
+                  ? t('location')
                   : eventFilters.location.split(',')[0]
               }
               hasDropdown
@@ -119,14 +120,14 @@ export const EventsScreen: React.FC = () => {
               }
             />
             <Chip
-              label="Free"
+              label={t('free')}
               selected={eventFilters.freeOnly}
               onClick={() =>
                 setEventFilters((prev) => ({ ...prev, freeOnly: !prev.freeOnly }))
               }
             />
             <Chip
-              label="This weekend"
+              label={t('thisWeekend')}
               selected={eventFilters.thisWeekendOnly}
               onClick={() =>
                 setEventFilters((prev) => ({
@@ -186,7 +187,7 @@ export const EventsScreen: React.FC = () => {
           )}
 
           <p className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-            Last updated: 12 Nov, 10:30 AM
+            {t('lastUpdated')}
           </p>
 
           {status === 'server_error' ? (
@@ -194,7 +195,7 @@ export const EventsScreen: React.FC = () => {
               kind="server_error"
               title="Connexa is having trouble"
               body="This is on our side, not yours. Please try again in a minute."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 updateDemoSettings({ simulateServerError: false });
                 retry();
@@ -205,19 +206,19 @@ export const EventsScreen: React.FC = () => {
               kind="error"
               title="Couldn’t load events"
               body="Check your connection and try again."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={retry}
-              secondaryLabel="Back to Home"
+              secondaryLabel={t('backToHome')}
               onSecondary={() => navigate('/')}
             />
           ) : status === 'loading' ? (
-            <LoadingList message="Loading events…" count={3} />
+            <LoadingList message={t('loadingEvents')} count={3} />
           ) : filteredEvents.length === 0 ? (
             <StateBlock
               kind="empty"
               title="No events on this date"
               body="Try another date or clear the filters."
-              primaryLabel="Clear filters"
+              primaryLabel={t('clearFilters')}
               onPrimary={clearFilters}
               secondaryLabel="Show all upcoming events"
               onSecondary={() => {

@@ -20,7 +20,7 @@ export const RegisterDetailsScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { events, currentUser } = useApp();
+  const { events, currentUser, t } = useApp();
 
   const event = useMemo(() => events.find((e) => e.id === id), [events, id]);
   const incomingState = location.state as RegistrationFormState | null;
@@ -58,11 +58,10 @@ export const RegisterDetailsScreen: React.FC = () => {
   const emailValid = EMAIL_RE.test(attendeeEmail.trim());
   const isFormValid = nameValid && emailValid && event.seatsLeft > 0;
 
-  const nameError = touched.name && !nameValid ? 'Enter your full name.' : '';
-  const emailError =
-    touched.email && !emailValid ? 'Enter a valid email, e.g. name@example.com' : '';
+  const nameError = touched.name && !nameValid ? t('errName') : '';
+  const emailError = touched.email && !emailValid ? t('errEmail') : '';
 
-  const priceText = event.priceRs === 0 ? 'Free' : `Rs ${event.priceRs}`;
+  const priceText = event.priceRs === 0 ? t('free') : `Rs ${event.priceRs}`;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +81,7 @@ export const RegisterDetailsScreen: React.FC = () => {
     <>
       <Header variant="back" onBack={() => navigate(`/events/${event.id}`)} />
       <div className="screen-scroll">
-        <HeroStrip title="Register" />
+        <HeroStrip title={t('register')} />
 
         <main className="screen-body" style={{ paddingBottom: 32 }}>
           <StepIndicator currentStep={1} />
@@ -95,6 +94,7 @@ export const RegisterDetailsScreen: React.FC = () => {
               display: 'flex',
               flexDirection: 'column',
               gap: 4,
+              border: '1.5px solid rgba(11, 66, 230, 0.14)',
             }}
           >
             <span className="type-body-strong" style={{ color: 'var(--color-primary)' }}>
@@ -111,28 +111,28 @@ export const RegisterDetailsScreen: React.FC = () => {
             style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
           >
             <InputField
-              label="Full name"
+              label={t('fullName')}
               required
               value={attendeeName}
               onChange={setAttendeeName}
-              onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+              onBlur={() => setTouched((x) => ({ ...x, name: true }))}
               error={nameError}
               placeholder="Enter your full name"
             />
 
             <InputField
-              label="Email"
+              label={t('email')}
               type="email"
               required
               value={attendeeEmail}
               onChange={setAttendeeEmail}
-              onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+              onBlur={() => setTouched((x) => ({ ...x, email: true }))}
               error={emailError}
               placeholder="name@example.com"
             />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <span className="type-body-strong">Quantity</span>
+              <span className="type-body-strong">{t('quantity')}</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                 <button
                   type="button"
@@ -143,7 +143,7 @@ export const RegisterDetailsScreen: React.FC = () => {
                     width: 52,
                     height: 52,
                     borderRadius: 14,
-                    border: '1px solid var(--color-border-strong)',
+                    border: '1.5px solid var(--color-border-strong)',
                     background: quantity <= 1 ? 'var(--color-disabled-bg)' : 'var(--color-surface)',
                     color: quantity <= 1 ? 'var(--color-disabled-text)' : 'var(--color-text)',
                     display: 'inline-flex',
@@ -171,7 +171,7 @@ export const RegisterDetailsScreen: React.FC = () => {
                     width: 52,
                     height: 52,
                     borderRadius: 14,
-                    border: '1px solid var(--color-border-strong)',
+                    border: '1.5px solid var(--color-border-strong)',
                     background:
                       quantity >= maxQty ? 'var(--color-disabled-bg)' : 'var(--color-surface)',
                     color:
@@ -185,20 +185,20 @@ export const RegisterDetailsScreen: React.FC = () => {
                 </button>
               </div>
               <span className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-                Up to 4 · {event.seatsLeft} seats left
+                {t('upTo4Seats', { count: event.seatsLeft })}
               </span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
               <Button type="submit" variant="primary" fullWidth disabled={!isFormValid}>
-                Review booking
+                {t('reviewBooking')}
               </Button>
               <Button
                 variant="text"
                 fullWidth
                 onClick={() => navigate(`/events/${event.id}`)}
               >
-                Cancel
+                {t('cancel')}
               </Button>
             </div>
           </form>

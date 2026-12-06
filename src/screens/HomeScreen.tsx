@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutGrid } from 'lucide-react';
+import { LayoutGrid, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { translateInterest } from '../i18n/translations';
 import { Header, HeroStrip } from '../components/Header';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
@@ -29,13 +30,15 @@ export const HomeScreen: React.FC = () => {
     demoSettings,
     updateDemoSettings,
     setCommunityFilters,
+    language,
+    t,
   } = useApp();
 
   const [selectedInterest, setSelectedInterest] = useState<Interest>('Tech and workshops');
   const { status, retry } = useSimulatedLoad('home');
 
   const firstName = currentUser ? currentUser.name.split(' ')[0] : '';
-  const greeting = currentUser ? `Hi, ${firstName}` : 'Hi, there';
+  const greeting = currentUser ? t('hiName', { name: firstName }) : t('hiThere');
 
   const featuredCommunities = useMemo(() => {
     const matching = communities.filter((c) => c.interest === selectedInterest);
@@ -52,18 +55,20 @@ export const HomeScreen: React.FC = () => {
       <Header variant="root" />
       <div className="screen-scroll">
         <HeroStrip
+          showcase
           title={greeting}
-          subtitle="Find communities and events in one place"
-          searchPlaceholder="Search communities and events"
+          subtitle={t('homeSubtitle')}
+          searchPlaceholder={t('searchCommunitiesAndEvents')}
           onSearchClick={() => navigate('/search')}
+          onShowcaseCardClick={(commId) => navigate(`/communities/${commId}`)}
         />
 
         {demoSettings.simulateOffline && (
           <Banner
             kind="offline"
             fullBleed
-            message="No internet. Showing saved data."
-            actionLabel="Retry"
+            message={t('offlineBanner')}
+            actionLabel={t('retry')}
             onAction={() => {
               updateDemoSettings({ simulateOffline: false });
               retry();
@@ -77,7 +82,7 @@ export const HomeScreen: React.FC = () => {
               kind="server_error"
               title="Connexa is having trouble"
               body="This is on our side, not yours. Please try again in a minute."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 updateDemoSettings({ simulateServerError: false });
                 retry();
@@ -86,32 +91,36 @@ export const HomeScreen: React.FC = () => {
           ) : (
             <>
               <Button
-                variant="primary"
+                variant="lime"
                 fullWidth
+                icon={<Sparkles size={18} strokeWidth={2.4} />}
                 onClick={() => navigate('/communities')}
               >
-                Find communities
+                {t('findCommunities')}
               </Button>
 
               {currentUser?.role === 'organizer' && (
                 <ListRow
                   variant="primary"
-                  label="Organizer Tools"
-                  subtitle="Manage your events and communities"
+                  label={t('organizerTools')}
+                  subtitle={t('organizerToolsSub')}
                   icon={<LayoutGrid size={22} strokeWidth={2} aria-hidden="true" />}
                   onClick={() => navigate('/organizer')}
                 />
               )}
 
-              <section aria-labelledby="home-interest-heading" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <section
+                aria-labelledby="home-interest-heading"
+                style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+              >
                 <h2 id="home-interest-heading" className="type-h2">
-                  Browse by interest
+                  {t('browseByInterest')}
                 </h2>
-                <div className="chip-row" role="group" aria-label="Browse by interest">
+                <div className="chip-row" role="group" aria-label={t('browseByInterest')}>
                   {HOME_INTERESTS.map((interest) => (
                     <Chip
                       key={interest}
-                      label={interest}
+                      label={translateInterest(language, interest)}
                       selected={selectedInterest === interest}
                       onClick={() => setSelectedInterest(interest)}
                     />
@@ -120,13 +129,16 @@ export const HomeScreen: React.FC = () => {
               </section>
 
               {status === 'loading' ? (
-                <LoadingList message="Loading communities and events…" count={2} />
+                <LoadingList message={t('loadingCommunities')} count={2} />
               ) : (
                 <>
-                  <section aria-labelledby="home-comm-heading" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <section
+                    aria-labelledby="home-comm-heading"
+                    style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                  >
                     <div className="section-header">
                       <h2 id="home-comm-heading" className="type-h2">
-                        Communities for you
+                        {t('communitiesForYou')}
                       </h2>
                       <button
                         type="button"
@@ -136,7 +148,7 @@ export const HomeScreen: React.FC = () => {
                           navigate('/communities');
                         }}
                       >
-                        See all
+                        {t('seeAll')}
                       </button>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
@@ -150,17 +162,20 @@ export const HomeScreen: React.FC = () => {
                     </div>
                   </section>
 
-                  <section aria-labelledby="home-events-heading" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <section
+                    aria-labelledby="home-events-heading"
+                    style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                  >
                     <div className="section-header">
                       <h2 id="home-events-heading" className="type-h2">
-                        Upcoming events
+                        {t('upcomingEvents')}
                       </h2>
                       <button
                         type="button"
                         className="link-action"
                         onClick={() => navigate('/events')}
                       >
-                        See all
+                        {t('seeAll')}
                       </button>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

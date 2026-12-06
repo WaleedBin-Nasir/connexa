@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowUpDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { COMMUNITY_FILTER_CHIPS } from '../data/constants';
+import { translateInterest } from '../i18n/translations';
 import { Header, HeroStrip } from '../components/Header';
 import { Chip } from '../components/Chip';
 import { CommunityCard } from '../components/CommunityCard';
@@ -22,6 +23,8 @@ export const CommunitiesScreen: React.FC = () => {
     setCommunityFilters,
     demoSettings,
     updateDemoSettings,
+    language,
+    t,
   } = useApp();
 
   const [simulateError, setSimulateError] = useState(false);
@@ -68,8 +71,8 @@ export const CommunitiesScreen: React.FC = () => {
       <Header variant="root" />
       <div className="screen-scroll">
         <HeroStrip
-          title="Communities"
-          searchPlaceholder="Search communities"
+          title={t('communities')}
+          searchPlaceholder={t('searchCommunities')}
           searchValue={communityFilters.search}
           onSearchChange={(val) =>
             setCommunityFilters((prev) => ({ ...prev, search: val }))
@@ -80,8 +83,8 @@ export const CommunitiesScreen: React.FC = () => {
           <Banner
             kind="offline"
             fullBleed
-            message="No internet. Showing saved data."
-            actionLabel="Retry"
+            message={t('offlineBanner')}
+            actionLabel={t('retry')}
             onAction={() => {
               updateDemoSettings({ simulateOffline: false });
               retry();
@@ -91,19 +94,22 @@ export const CommunitiesScreen: React.FC = () => {
 
         <main className="screen-body with-tabbar">
           <div className="chip-row" role="group" aria-label="Filter communities by interest">
-            {COMMUNITY_FILTER_CHIPS.map((item) => (
-              <Chip
-                key={item}
-                label={CHIP_DISPLAY[item] || item}
-                selected={communityFilters.interest === item}
-                onClick={() =>
-                  setCommunityFilters((prev) => ({
-                    ...prev,
-                    interest: prev.interest === item && item !== 'All' ? 'All' : item,
-                  }))
-                }
-              />
-            ))}
+            {COMMUNITY_FILTER_CHIPS.map((item) => {
+              const display = CHIP_DISPLAY[item] || item;
+              return (
+                <Chip
+                  key={item}
+                  label={translateInterest(language, display)}
+                  selected={communityFilters.interest === item}
+                  onClick={() =>
+                    setCommunityFilters((prev) => ({
+                      ...prev,
+                      interest: prev.interest === item && item !== 'All' ? 'All' : item,
+                    }))
+                  }
+                />
+              );
+            })}
           </div>
 
           <div className="section-header">
@@ -127,12 +133,16 @@ export const CommunitiesScreen: React.FC = () => {
                 minHeight: 48,
                 padding: '0 4px',
                 fontSize: 13,
-                fontWeight: 600,
+                fontWeight: 700,
                 color: 'var(--color-primary)',
               }}
             >
-              <ArrowUpDown size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Sort: {communityFilters.sort}</span>
+              <ArrowUpDown size={15} strokeWidth={2.2} aria-hidden="true" />
+              <span>
+                {communityFilters.sort === 'Most active'
+                  ? t('sortMostActive')
+                  : t('sortMostMembers')}
+              </span>
             </button>
           </div>
 
@@ -141,12 +151,12 @@ export const CommunitiesScreen: React.FC = () => {
               kind="error"
               title="Couldn’t load communities"
               body="Check your connection and try again."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 setSimulateError(false);
                 retry();
               }}
-              secondaryLabel="Back to Home"
+              secondaryLabel={t('backToHome')}
               onSecondary={() => navigate('/')}
             />
           ) : status === 'server_error' ? (
@@ -154,14 +164,14 @@ export const CommunitiesScreen: React.FC = () => {
               kind="server_error"
               title="Connexa is having trouble"
               body="This is on our side, not yours. Please try again in a minute."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 updateDemoSettings({ simulateServerError: false });
                 retry();
               }}
             />
           ) : status === 'loading' ? (
-            <LoadingList message="Loading communities…" count={3} />
+            <LoadingList message={t('loadingCommunities')} count={3} />
           ) : filtered.length === 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <StateBlock
@@ -172,12 +182,12 @@ export const CommunitiesScreen: React.FC = () => {
                   communityFilters.interest
                 }” yet`}
                 body="Try another interest or clear the filter."
-                primaryLabel="Clear filters"
+                primaryLabel={t('clearFilters')}
                 onPrimary={clearFilters}
               />
 
               <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h2 className="type-h2">Popular communities</h2>
+                <h2 className="type-h2">{t('popularCommunities')}</h2>
                 {popularCommunities.map((comm) => (
                   <CommunityCard
                     key={comm.id}

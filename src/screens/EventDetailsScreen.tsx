@@ -22,6 +22,7 @@ export const EventDetailsScreen: React.FC = () => {
     shareContent,
     showToast,
     updateDemoSettings,
+    t,
   } = useApp();
 
   const { status, retry } = useSimulatedLoad(`event-${id}`);
@@ -50,7 +51,7 @@ export const EventDetailsScreen: React.FC = () => {
               kind="error"
               title="Couldn’t load this event"
               body="Check your connection and try again."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 updateDemoSettings({ simulateServerError: false });
                 retry();
@@ -75,7 +76,7 @@ export const EventDetailsScreen: React.FC = () => {
               kind="error"
               title="Couldn’t load this event"
               body="This event may have been cancelled or moved."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={retry}
               secondaryLabel="Back to Events"
               onSecondary={() => navigate('/events')}
@@ -110,19 +111,59 @@ export const EventDetailsScreen: React.FC = () => {
       <div className="screen-scroll">
         <div
           style={{
-            height: 140,
-            minHeight: 140,
+            position: 'relative',
+            height: 156,
+            minHeight: 156,
             background: 'var(--gradient-brand)',
             color: '#FFFFFF',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            borderBottomLeftRadius: 24,
-            borderBottomRightRadius: 24,
+            borderBottomLeftRadius: 28,
+            borderBottomRightRadius: 28,
+            overflow: 'hidden',
           }}
           aria-hidden="true"
         >
-          <Calendar size={52} strokeWidth={1.8} />
+          {event.image && (
+            <img
+              src={event.image}
+              alt=""
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+              }}
+            />
+          )}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(11,66,230,0.32) 0%, rgba(4,30,117,0.82) 100%)',
+            }}
+          />
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 1,
+              width: 64,
+              height: 64,
+              borderRadius: 20,
+              background: 'rgba(255, 255, 255, 0.2)',
+              backdropFilter: 'blur(10px)',
+              border: '1.5px solid rgba(166, 255, 0, 0.75)',
+              color: '#A6FF00',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Calendar size={30} strokeWidth={2} />
+          </div>
         </div>
 
         <main className="screen-body with-tabbar">
@@ -143,25 +184,25 @@ export const EventDetailsScreen: React.FC = () => {
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {event.verified && <Tag kind="verified" label="Verified" />}
+              {event.verified && <Tag kind="verified" label={t('verifiedTag')} />}
               {isFree ? (
-                <Tag kind="success" label="Free" />
+                <Tag kind="success" label={t('free')} />
               ) : (
                 <Tag kind="info" label={`Rs ${event.priceRs}`} showIcon={false} />
               )}
               {isEnded ? (
-                <Tag kind="neutral" label="Ended" showIcon={false} />
+                <Tag kind="neutral" label={t('ended')} showIcon={false} />
               ) : isFull ? (
-                <Tag kind="full" label="Event full" />
+                <Tag kind="full" label={t('eventFull')} />
               ) : (
-                <Tag kind="warning" label={`${event.seatsLeft} seats left`} />
+                <Tag kind="warning" label={t('seatsLeft', { count: event.seatsLeft })} />
               )}
             </div>
           </div>
 
           {isEnded ? (
             <Button variant="secondary" fullWidth disabled>
-              Event ended
+              {t('eventEnded')}
             </Button>
           ) : isFull ? (
             <Button
@@ -170,28 +211,28 @@ export const EventDetailsScreen: React.FC = () => {
               disabled={onWaitlist}
               onClick={() => joinWaitlist(event.id)}
             >
-              {onWaitlist ? 'Joined waitlist' : 'Join waitlist'}
+              {onWaitlist ? t('joinedWaitlist') : t('joinWaitlist')}
             </Button>
           ) : (
             <Button
-              variant="primary"
+              variant="lime"
               fullWidth
               onClick={() => navigate(`/events/${event.id}/register`)}
             >
-              {isFree ? 'Register' : 'Buy ticket'}
+              {isFree ? t('register') : t('buyTicket')}
             </Button>
           )}
 
           <section style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <h2 className="type-h2">About</h2>
+            <h2 className="type-h2">{t('about')}</h2>
             <p className="type-body" style={{ color: 'var(--color-text)' }}>
               {event.about}
             </p>
           </section>
 
           <ListRow
-            label={`Hosted by ${event.communityName}`}
-            subtitle="Tap to view community profile"
+            label={t('hostedBy', { name: event.communityName })}
+            subtitle={t('tapToViewCommunity')}
             icon={<Users size={20} strokeWidth={2} />}
             onClick={() => navigate(`/communities/${event.communityId}`)}
           />
@@ -204,7 +245,7 @@ export const EventDetailsScreen: React.FC = () => {
               style={{ gap: 6 }}
             >
               <Share2 size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Share</span>
+              <span>{t('share')}</span>
             </button>
 
             <button
@@ -214,7 +255,7 @@ export const EventDetailsScreen: React.FC = () => {
               style={{ gap: 6 }}
             >
               <Flag size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Report this event</span>
+              <span>{t('reportEvent')}</span>
             </button>
           </div>
 
@@ -244,7 +285,7 @@ export const EventDetailsScreen: React.FC = () => {
               />
               <div style={{ display: 'flex', gap: 8 }}>
                 <Button type="submit" variant="primary" compact fullWidth>
-                  Submit report
+                  {t('submitReport')}
                 </Button>
                 <Button
                   variant="text"
@@ -254,7 +295,7 @@ export const EventDetailsScreen: React.FC = () => {
                     setReportError('');
                   }}
                 >
-                  Cancel
+                  {t('cancel')}
                 </Button>
               </div>
             </form>
@@ -262,7 +303,7 @@ export const EventDetailsScreen: React.FC = () => {
 
           {similarEvents.length > 0 && (
             <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <h2 className="type-h2">Similar events</h2>
+              <h2 className="type-h2">{t('similarEvents')}</h2>
               {similarEvents.map((sim) => (
                 <EventCard
                   key={sim.id}

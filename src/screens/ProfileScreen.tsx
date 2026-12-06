@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, LayoutGrid, LogOut, Settings, ShieldCheck, UserPen } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ALL_INTERESTS } from '../data/constants';
+import { translateInterest } from '../i18n/translations';
 import { Header, HeroStrip } from '../components/Header';
 import { Tag } from '../components/Tag';
 import { ListRow } from '../components/ListRow';
@@ -20,6 +21,8 @@ export const ProfileScreen: React.FC = () => {
     updateProfile,
     showToast,
     setNotificationsDeniedOpen,
+    language,
+    t,
   } = useApp();
 
   const [editingProfile, setEditingProfile] = useState(false);
@@ -35,6 +38,13 @@ export const ProfileScreen: React.FC = () => {
         .join('')
         .toUpperCase()
     : 'CX';
+
+  const avatarSrc =
+    currentUser?.role === 'organizer'
+      ? '/images/avatar-sana.jpg'
+      : currentUser
+      ? '/images/avatar-hamza.jpg'
+      : null;
 
   const openEdit = () => {
     if (!currentUser) return;
@@ -62,9 +72,10 @@ export const ProfileScreen: React.FC = () => {
     <>
       <Header variant="root" />
       <div className="screen-scroll">
-        <HeroStrip title="Profile" />
+        <HeroStrip title={t('profile')} />
 
         <main className="screen-body with-tabbar">
+
           {!currentUser ? (
             <section
               style={{
@@ -90,18 +101,18 @@ export const ProfileScreen: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 24,
-                  fontWeight: 700,
+                  fontWeight: 800,
                 }}
                 aria-hidden="true"
               >
                 {initials}
               </div>
-              <h2 className="type-h2">Sign in to Connexa</h2>
+              <h2 className="type-h2">{t('signInToConnexa')}</h2>
               <p className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-                Save your tickets, join communities, and sync your profile across visits.
+                {t('signInSub')}
               </p>
-              <Button variant="primary" fullWidth onClick={() => navigate('/signup')}>
-                Sign up or Log in
+              <Button variant="lime" fullWidth onClick={() => navigate('/signup')}>
+                {t('signUpOrLogIn')}
               </Button>
             </section>
           ) : (
@@ -117,24 +128,40 @@ export const ProfileScreen: React.FC = () => {
                   gap: 14,
                 }}
               >
-                <div
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: '50%',
-                    background: 'var(--gradient-brand)',
-                    color: '#FFFFFF',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 22,
-                    fontWeight: 700,
-                    flexShrink: 0,
-                  }}
-                  aria-hidden="true"
-                >
-                  {initials}
-                </div>
+                {avatarSrc ? (
+                  <img
+                    src={avatarSrc}
+                    alt={currentUser.name}
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: 20,
+                      objectFit: 'cover',
+                      border: '2.5px solid #A6FF00',
+                      boxShadow: '0 6px 16px rgba(11, 66, 230, 0.22)',
+                      flexShrink: 0,
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: '50%',
+                      background: 'var(--gradient-brand)',
+                      color: '#FFFFFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 22,
+                      fontWeight: 800,
+                      flexShrink: 0,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {initials}
+                  </div>
+                )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -151,7 +178,7 @@ export const ProfileScreen: React.FC = () => {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <ListRow
-                  label="Edit profile and interests"
+                  label={t('editProfileInterests')}
                   subtitle={`${currentUser.interests.length} ${
                     currentUser.interests.length === 1 ? 'interest' : 'interests'
                   } selected`}
@@ -173,19 +200,19 @@ export const ProfileScreen: React.FC = () => {
                     }}
                   >
                     <InputField
-                      label="Full name"
+                      label={t('fullName')}
                       required
                       value={editName}
                       onChange={setEditName}
-                      error={!editName.trim() ? 'Enter your full name.' : ''}
+                      error={!editName.trim() ? t('errName') : ''}
                     />
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      <span className="type-body-strong">Interests</span>
+                      <span className="type-body-strong">{t('interest')}</span>
                       <div className="chip-wrap">
                         {ALL_INTERESTS.map((item) => (
                           <Chip
                             key={item}
-                            label={item}
+                            label={translateInterest(language, item)}
                             selected={editInterests.includes(item)}
                             onClick={() => toggleInterest(item)}
                           />
@@ -194,21 +221,21 @@ export const ProfileScreen: React.FC = () => {
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <Button type="submit" variant="primary" compact fullWidth>
-                        Save changes
+                        {t('saveChanges')}
                       </Button>
                       <Button
                         variant="text"
                         compact
                         onClick={() => setEditingProfile(false)}
                       >
-                        Cancel
+                        {t('cancel')}
                       </Button>
                     </div>
                   </form>
                 )}
 
                 <ListRow
-                  label="Settings (password, privacy)"
+                  label={t('settingsLabel')}
                   icon={<Settings size={20} strokeWidth={2} />}
                   onClick={() => {
                     setSettingsOpen((v) => !v);
@@ -239,7 +266,7 @@ export const ProfileScreen: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <Bell size={18} strokeWidth={2} color="var(--color-primary)" />
                         <div>
-                          <div className="type-body-strong">Event reminders</div>
+                          <div className="type-body-strong">{t('eventReminders')}</div>
                           <div className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
                             {currentUser.notificationsEnabled
                               ? 'Enabled for tickets and updates'
@@ -260,7 +287,7 @@ export const ProfileScreen: React.FC = () => {
                           }
                         }}
                       >
-                        {currentUser.notificationsEnabled ? 'Turn off' : 'Turn on'}
+                        {currentUser.notificationsEnabled ? t('turnOff') : t('turnOn')}
                       </Button>
                     </div>
 
@@ -277,23 +304,23 @@ export const ProfileScreen: React.FC = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <ListRow
                       variant="primary"
-                      label="Organizer Tools"
-                      subtitle="Create and manage events"
+                      label={t('organizerTools')}
+                      subtitle={t('organizerToolsSub')}
                       icon={<LayoutGrid size={20} strokeWidth={2} />}
                       onClick={() => navigate('/organizer')}
                     />
                     <span
                       className="type-caption"
-                      style={{ color: 'var(--color-text-secondary)', paddingLeft: 4 }}
+                      style={{ color: 'var(--color-text-secondary)', paddingInlineStart: 4 }}
                     >
-                      Organizer Tools is shown only on organizer accounts.
+                      {t('organizerCaption')}
                     </span>
                   </div>
                 )}
 
                 <ListRow
                   variant="danger"
-                  label="Log out"
+                  label={t('logOut')}
                   icon={<LogOut size={20} strokeWidth={2} />}
                   hideChevron
                   onClick={() => {

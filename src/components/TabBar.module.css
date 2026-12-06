@@ -15,7 +15,10 @@
 .pill {
   pointer-events: auto;
   width: 100%;
-  background: var(--color-surface);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(11, 66, 230, 0.14);
   border-radius: var(--radius-pill);
   padding: 4px;
   box-shadow: var(--shadow-tab-pill);
@@ -25,6 +28,7 @@
 }
 
 .item {
+  position: relative;
   height: 56px;
   border-radius: 28px;
   border: none;
@@ -36,21 +40,53 @@
   justify-content: center;
   gap: 2px;
   padding: 4px 2px;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-spring);
+}
+
+.itemIcon {
+  display: inline-flex;
+  transition: transform var(--transition-spring);
+}
+
+.item:hover:not(.itemActive) {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.item:hover .itemIcon {
+  transform: translateY(-2px) scale(1.1);
+}
+
+.item:active {
+  transform: scale(0.92);
 }
 
 .itemActive {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  background: var(--gradient-brand);
+  color: #FFFFFF;
+  box-shadow: 0 6px 14px rgba(11, 66, 230, 0.30);
+}
+
+.itemActive::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  width: 14px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-lime);
 }
 
 .label {
   font-size: 11px;
   line-height: 14px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .itemActive .label {
-  font-weight: 600;
+  font-weight: 700;
 }

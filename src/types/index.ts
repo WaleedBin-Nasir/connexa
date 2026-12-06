@@ -32,6 +32,7 @@ export interface Community {
   verified: boolean;
   nextEventSummary: string;
   icon: CommunityCategoryIcon;
+  image?: string;
   about: string;
   isActiveSortScore: number;
 }
@@ -53,6 +54,7 @@ export interface ConnexaEvent {
   totalSeats: number;
   seatsLeft: number;
   verified: boolean;
+  image?: string;
   about: string;
   status: 'upcoming' | 'ended';
   thisWeekend?: boolean;

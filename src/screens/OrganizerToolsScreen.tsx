@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ALL_INTERESTS } from '../data/constants';
+import { translateInterest } from '../i18n/translations';
 import { Header, HeroStrip } from '../components/Header';
 import { Button } from '../components/Button';
 import { CommunityCard } from '../components/CommunityCard';
@@ -20,6 +21,8 @@ export const OrganizerToolsScreen: React.FC = () => {
     cancelEventAsOrganizer,
     createCommunity,
     showToast,
+    language,
+    t,
   } = useApp();
 
   const [cancelEventId, setCancelEventId] = useState<string | null>(null);
@@ -38,9 +41,7 @@ export const OrganizerToolsScreen: React.FC = () => {
 
   const myEvents = useMemo(() => {
     const commIds = new Set(myCommunities.map((c) => c.id));
-    return events.filter(
-      (e) => e.status === 'upcoming' && commIds.has(e.communityId)
-    );
+    return events.filter((e) => e.status === 'upcoming' && commIds.has(e.communityId));
   }, [events, myCommunities]);
 
   const handleCreateCommunity = (e: React.FormEvent) => {
@@ -68,23 +69,23 @@ export const OrganizerToolsScreen: React.FC = () => {
     <>
       <Header variant="back" onBack={() => navigate('/profile')} />
       <div className="screen-scroll">
-        <HeroStrip title="Organizer Tools" />
+        <HeroStrip title={t('organizerTools')} />
 
         <main className="screen-body" style={{ paddingBottom: 32 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <Button
-              variant="primary"
+              variant="lime"
               fullWidth
               onClick={() => navigate('/organizer/create')}
             >
-              Create event
+              {t('createEvent')}
             </Button>
             <Button
               variant="secondary"
               fullWidth
               onClick={() => setCreateCommOpen((v) => !v)}
             >
-              Create community
+              {t('createCommunity')}
             </Button>
           </div>
 
@@ -101,7 +102,7 @@ export const OrganizerToolsScreen: React.FC = () => {
                 gap: 12,
               }}
             >
-              <h2 className="type-h2">New community</h2>
+              <h2 className="type-h2">{t('createCommunity')}</h2>
               <InputField
                 label="Community name"
                 required
@@ -114,10 +115,13 @@ export const OrganizerToolsScreen: React.FC = () => {
                 error={commError}
               />
               <InputField
-                label="Interest"
+                label={t('interest')}
                 value={commInterest}
                 onChange={(v) => setCommInterest(v as Interest)}
-                options={ALL_INTERESTS.map((i) => ({ value: i, label: i }))}
+                options={ALL_INTERESTS.map((i) => ({
+                  value: i,
+                  label: translateInterest(language, i),
+                }))}
               />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span className="type-body-strong">Privacy</span>
@@ -125,13 +129,13 @@ export const OrganizerToolsScreen: React.FC = () => {
                   value={commVisibility}
                   onChange={setCommVisibility}
                   options={[
-                    { value: 'public', label: 'Public' },
-                    { value: 'private', label: 'Private' },
+                    { value: 'public', label: t('publicTag') },
+                    { value: 'private', label: t('privateTag') },
                   ]}
                 />
               </div>
               <InputField
-                label="About"
+                label={t('about')}
                 multiline
                 placeholder="What is this community about?"
                 value={commAbout}
@@ -141,26 +145,24 @@ export const OrganizerToolsScreen: React.FC = () => {
                 <Button type="submit" variant="primary" compact fullWidth>
                   Create
                 </Button>
-                <Button
-                  variant="text"
-                  compact
-                  onClick={() => setCreateCommOpen(false)}
-                >
-                  Cancel
+                <Button variant="text" compact onClick={() => setCreateCommOpen(false)}>
+                  {t('cancel')}
                 </Button>
               </div>
             </form>
           )}
 
           <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <h2 className="type-h2">My events ({myEvents.length})</h2>
+            <h2 className="type-h2">
+              {t('myEvents')} ({myEvents.length})
+            </h2>
 
             {myEvents.length === 0 ? (
               <StateBlock
                 kind="empty"
-                title="No events yet"
-                body="Create your first event so people can register."
-                primaryLabel="Create event"
+                title={t('noEventsYet')}
+                body={t('noEventsYetSub')}
+                primaryLabel={t('createEvent')}
                 onPrimary={() => navigate('/organizer/create')}
               />
             ) : (
@@ -173,6 +175,7 @@ export const OrganizerToolsScreen: React.FC = () => {
                 return (
                   <article
                     key={ev.id}
+                    className="stagger-card"
                     style={{
                       background: 'var(--color-surface)',
                       borderRadius: 20,
@@ -192,7 +195,7 @@ export const OrganizerToolsScreen: React.FC = () => {
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <span className="type-caption-strong">
-                        {registered} of {ev.totalSeats} registered
+                        {t('registeredProgress', { reg: registered, total: ev.totalSeats })}
                       </span>
                       <div
                         style={{
@@ -212,6 +215,7 @@ export const OrganizerToolsScreen: React.FC = () => {
                             height: '100%',
                             background: 'var(--gradient-brand)',
                             borderRadius: 999,
+                            transition: 'width 350ms var(--ease-out)',
                           }}
                         />
                       </div>
@@ -232,7 +236,7 @@ export const OrganizerToolsScreen: React.FC = () => {
                         onClick={() => setParticipantsEventId(ev.id)}
                         style={{ gap: 2 }}
                       >
-                        <span>Participant list</span>
+                        <span>{t('participantList')}</span>
                         <ChevronRight size={16} aria-hidden="true" />
                       </button>
 
@@ -242,14 +246,14 @@ export const OrganizerToolsScreen: React.FC = () => {
                           className="link-action"
                           onClick={() => navigate(`/organizer/create?edit=${ev.id}`)}
                         >
-                          Edit
+                          {t('edit')}
                         </button>
                         <button
                           type="button"
                           className="link-action danger"
                           onClick={() => setCancelEventId(ev.id)}
                         >
-                          Cancel event
+                          {t('cancelEvent')}
                         </button>
                       </div>
                     </div>
@@ -260,7 +264,9 @@ export const OrganizerToolsScreen: React.FC = () => {
           </section>
 
           <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 className="type-h2">My communities ({myCommunities.length})</h2>
+            <h2 className="type-h2">
+              {t('myCommunities')} ({myCommunities.length})
+            </h2>
             {myCommunities.map((comm) => (
               <CommunityCard
                 key={comm.id}
@@ -277,7 +283,7 @@ export const OrganizerToolsScreen: React.FC = () => {
         kind="danger"
         title="Cancel this event?"
         body="Registered participants will be notified and seats will be released."
-        primaryLabel="Cancel event"
+        primaryLabel={t('cancelEvent')}
         secondaryLabel="Keep event"
         onPrimary={() => {
           if (cancelEventId) cancelEventAsOrganizer(cancelEventId);

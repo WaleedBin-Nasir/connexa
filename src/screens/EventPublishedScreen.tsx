@@ -10,7 +10,7 @@ export const EventPublishedScreen: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const eventId = searchParams.get('eventId');
-  const { events, shareContent } = useApp();
+  const { events, shareContent, t } = useApp();
 
   const event = useMemo(
     () => (eventId ? events.find((e) => e.id === eventId) : events[0]),
@@ -22,13 +22,13 @@ export const EventPublishedScreen: React.FC = () => {
       <>
         <Header variant="back" disableBack />
         <div className="screen-scroll">
-          <HeroStrip title="Event published" />
+          <HeroStrip title={t('eventPublished')} />
           <main className="screen-body">
             <StateBlock
               kind="empty"
-              title="Event published"
+              title={t('eventPublished')}
               body="Return to Organizer Tools to view your events."
-              primaryLabel="Back to Organizer Tools"
+              primaryLabel={t('backToOrganizerTools')}
               onPrimary={() => navigate('/organizer', { replace: true })}
             />
           </main>
@@ -37,16 +37,16 @@ export const EventPublishedScreen: React.FC = () => {
     );
   }
 
-  const priceText = event.priceRs === 0 ? 'Free' : `Rs ${event.priceRs}`;
+  const priceText = event.priceRs === 0 ? t('free') : `Rs ${event.priceRs}`;
 
   return (
     <>
       <Header variant="back" disableBack />
       <div className="screen-scroll">
-        <HeroStrip title="Event published" />
+        <HeroStrip title={t('eventPublished')} />
 
         <main className="screen-body" style={{ paddingBottom: 32 }}>
-          <Banner kind="success" message="Your event is live" />
+          <Banner kind="success" message={t('yourEventIsLive')} />
 
           <section
             style={{
@@ -74,12 +74,12 @@ export const EventPublishedScreen: React.FC = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
             <Button
-              variant="primary"
+              variant="lime"
               fullWidth
               icon={<Share2 size={18} strokeWidth={2} />}
               onClick={() => shareContent(event.title, `/events/${event.id}`)}
             >
-              Share
+              {t('share')}
             </Button>
 
             <Button
@@ -87,7 +87,7 @@ export const EventPublishedScreen: React.FC = () => {
               fullWidth
               onClick={() => navigate(`/events/${event.id}`)}
             >
-              View event
+              {t('viewEvent')}
             </Button>
 
             <Button
@@ -95,7 +95,7 @@ export const EventPublishedScreen: React.FC = () => {
               fullWidth
               onClick={() => navigate('/organizer', { replace: true })}
             >
-              Back to Organizer Tools
+              {t('backToOrganizerTools')}
             </Button>
           </div>
         </main>

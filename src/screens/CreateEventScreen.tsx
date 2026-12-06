@@ -32,6 +32,7 @@ export const CreateEventScreen: React.FC = () => {
     demoSettings,
     updateDemoSettings,
     showToast,
+    t,
   } = useApp();
 
   const organizerCommunities = useMemo(() => {
@@ -81,7 +82,6 @@ export const CreateEventScreen: React.FC = () => {
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  // Persist draft automatically while typing (only for new event creation)
   useEffect(() => {
     if (editingEvent) return;
     const hasAnyInput =
@@ -199,7 +199,7 @@ export const CreateEventScreen: React.FC = () => {
       <Header variant="back" onBack={handleBackPress} />
       <div className="screen-scroll">
         <HeroStrip
-          title={editingEvent ? 'Edit event' : 'Create event'}
+          title={editingEvent ? t('editEvent') : t('createEvent')}
           subtitle="* Required"
         />
 
@@ -209,7 +209,7 @@ export const CreateEventScreen: React.FC = () => {
             <Banner
               kind="error"
               message="Couldn’t publish. Your details are kept."
-              actionLabel="Try again"
+              actionLabel={t('tryAgain')}
               onAction={() => handlePublish()}
             />
           )}
@@ -226,7 +226,7 @@ export const CreateEventScreen: React.FC = () => {
               placeholder="e.g. Evening Street Walk"
               value={form.name}
               onChange={(v) => setForm((f) => ({ ...f, name: v }))}
-              onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+              onBlur={() => setTouched((x) => ({ ...x, name: true }))}
               error={touched.name ? errors.name : ''}
             />
 
@@ -235,7 +235,7 @@ export const CreateEventScreen: React.FC = () => {
               required
               value={form.communityId}
               onChange={(v) => setForm((f) => ({ ...f, communityId: v }))}
-              onBlur={() => setTouched((t) => ({ ...t, communityId: true }))}
+              onBlur={() => setTouched((x) => ({ ...x, communityId: true }))}
               error={touched.communityId ? errors.communityId : ''}
               options={organizerCommunities.map((c) => ({
                 value: c.id,
@@ -245,13 +245,13 @@ export const CreateEventScreen: React.FC = () => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <InputField
-                label="Date"
+                label={t('dateLabel')}
                 type="date"
                 required
                 min={todayISO}
                 value={form.dateISO}
                 onChange={(v) => setForm((f) => ({ ...f, dateISO: v }))}
-                onBlur={() => setTouched((t) => ({ ...t, dateISO: true }))}
+                onBlur={() => setTouched((x) => ({ ...x, dateISO: true }))}
                 error={touched.dateISO ? errors.dateISO : ''}
               />
               <InputField
@@ -260,18 +260,18 @@ export const CreateEventScreen: React.FC = () => {
                 required
                 value={form.timeStr}
                 onChange={(v) => setForm((f) => ({ ...f, timeStr: v }))}
-                onBlur={() => setTouched((t) => ({ ...t, timeStr: true }))}
+                onBlur={() => setTouched((x) => ({ ...x, timeStr: true }))}
                 error={touched.timeStr ? errors.timeStr : ''}
               />
             </div>
 
             <InputField
-              label="Venue"
+              label={t('venueLabel')}
               required
               placeholder="e.g. Clock Tower, Faisalabad"
               value={form.venue}
               onChange={(v) => setForm((f) => ({ ...f, venue: v }))}
-              onBlur={() => setTouched((t) => ({ ...t, venue: true }))}
+              onBlur={() => setTouched((x) => ({ ...x, venue: true }))}
               error={touched.venue ? errors.venue : ''}
             />
 
@@ -288,7 +288,7 @@ export const CreateEventScreen: React.FC = () => {
                   }))
                 }
                 options={[
-                  { value: 'free', label: 'Free' },
+                  { value: 'free', label: t('free') },
                   { value: 'paid', label: 'Paid' },
                 ]}
               />
@@ -309,7 +309,7 @@ export const CreateEventScreen: React.FC = () => {
                 placeholder="50"
                 value={form.seats}
                 onChange={(v) => setForm((f) => ({ ...f, seats: v }))}
-                onBlur={() => setTouched((t) => ({ ...t, seats: true }))}
+                onBlur={() => setTouched((x) => ({ ...x, seats: true }))}
                 error={touched.seats ? errors.seats : ''}
               />
 
@@ -322,7 +322,7 @@ export const CreateEventScreen: React.FC = () => {
                   placeholder="500"
                   value={form.priceRs}
                   onChange={(v) => setForm((f) => ({ ...f, priceRs: v }))}
-                  onBlur={() => setTouched((t) => ({ ...t, priceRs: true }))}
+                  onBlur={() => setTouched((x) => ({ ...x, priceRs: true }))}
                   error={touched.priceRs ? errors.priceRs : ''}
                 />
               )}
@@ -351,13 +351,13 @@ export const CreateEventScreen: React.FC = () => {
         <Button
           type="submit"
           form="create-event-form"
-          variant="primary"
+          variant="lime"
           fullWidth
           disabled={!isValid}
           loading={publishing}
-          loadingLabel="Publishing…"
+          loadingLabel={t('publishing')}
         >
-          {editingEvent ? 'Save changes' : 'Publish event'}
+          {editingEvent ? t('saveChanges') : t('publishEvent')}
         </Button>
       </div>
 

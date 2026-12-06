@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ALL_INTERESTS } from '../data/constants';
+import { translateInterest } from '../i18n/translations';
 import { Header, HeroStrip } from '../components/Header';
 import { InputField } from '../components/InputField';
 import { Button } from '../components/Button';
@@ -16,7 +17,7 @@ import { useSimulatedLoad } from '../hooks/useSimulatedLoad';
 export const SearchScreen: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { communities, events, updateDemoSettings } = useApp();
+  const { communities, events, updateDemoSettings, language, t } = useApp();
 
   const initialQuery = searchParams.get('q') ?? 'photography';
   const [queryInput, setQueryInput] = useState(initialQuery);
@@ -91,15 +92,15 @@ export const SearchScreen: React.FC = () => {
     <>
       <Header variant="back" />
       <div className="screen-scroll">
-        <HeroStrip title="Search" />
+        <HeroStrip title={t('searchTitle')} />
 
         <main className="screen-body with-tabbar">
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <InputField
-              label="Search Connexa"
+              label={t('searchConnexa')}
               value={queryInput}
               onChange={setQueryInput}
-              placeholder="Try photography, futsal, or code"
+              placeholder={t('searchPlaceholder')}
               leftIcon={<Search size={18} strokeWidth={2} />}
               clearable
               onClear={() => {
@@ -108,32 +109,32 @@ export const SearchScreen: React.FC = () => {
               }}
             />
             <Button type="submit" variant="primary" fullWidth>
-              Search
+              {t('searchTitle')}
             </Button>
           </form>
 
           <div className="chip-row" role="group" aria-label="Search filters">
             <Chip
-              label={interestFilter === 'All' ? 'Interest' : interestFilter}
+              label={
+                interestFilter === 'All'
+                  ? t('interest')
+                  : translateInterest(language, interestFilter)
+              }
               hasDropdown
               selected={interestFilter !== 'All'}
-              onClick={() =>
-                setOpenFilterMenu((m) => (m === 'interest' ? null : 'interest'))
-              }
+              onClick={() => setOpenFilterMenu((m) => (m === 'interest' ? null : 'interest'))}
             />
             <Chip
-              label={dateFilter === 'All' ? 'Date' : dateFilter}
+              label={dateFilter === 'All' ? t('date') : t('thisWeekend')}
               hasDropdown
               selected={dateFilter !== 'All'}
               onClick={() => setOpenFilterMenu((m) => (m === 'date' ? null : 'date'))}
             />
             <Chip
-              label={locationFilter === 'All' ? 'Location' : locationFilter}
+              label={locationFilter === 'All' ? t('location') : locationFilter}
               hasDropdown
               selected={locationFilter !== 'All'}
-              onClick={() =>
-                setOpenFilterMenu((m) => (m === 'location' ? null : 'location'))
-              }
+              onClick={() => setOpenFilterMenu((m) => (m === 'location' ? null : 'location'))}
             />
           </div>
 
@@ -142,7 +143,7 @@ export const SearchScreen: React.FC = () => {
               {(['All', ...ALL_INTERESTS] as const).map((item) => (
                 <Chip
                   key={item}
-                  label={item}
+                  label={translateInterest(language, item)}
                   selected={interestFilter === item}
                   onClick={() => {
                     setInterestFilter(item);
@@ -158,7 +159,7 @@ export const SearchScreen: React.FC = () => {
               {(['All', 'This weekend'] as const).map((item) => (
                 <Chip
                   key={item}
-                  label={item}
+                  label={item === 'All' ? t('all') : t('thisWeekend')}
                   selected={dateFilter === item}
                   onClick={() => {
                     setDateFilter(item);
@@ -171,19 +172,17 @@ export const SearchScreen: React.FC = () => {
 
           {openFilterMenu === 'location' && (
             <div className="chip-wrap" style={{ background: '#FFFFFF', padding: 12, borderRadius: 16, boxShadow: 'var(--shadow-card)' }}>
-              {(['All', 'Clock Tower', 'Sports Complex', 'CS Lab', 'Gatwala'] as const).map(
-                (loc) => (
-                  <Chip
-                    key={loc}
-                    label={loc}
-                    selected={locationFilter === loc}
-                    onClick={() => {
-                      setLocationFilter(loc);
-                      setOpenFilterMenu(null);
-                    }}
-                  />
-                )
-              )}
+              {(['All', 'Clock Tower', 'Sports Complex', 'CS Lab', 'Gatwala'] as const).map((loc) => (
+                <Chip
+                  key={loc}
+                  label={loc === 'All' ? t('all') : loc}
+                  selected={locationFilter === loc}
+                  onClick={() => {
+                    setLocationFilter(loc);
+                    setOpenFilterMenu(null);
+                  }}
+                />
+              ))}
             </div>
           )}
 
@@ -192,7 +191,7 @@ export const SearchScreen: React.FC = () => {
               kind="offline"
               title="You’re offline"
               body="Check your Wi-Fi or mobile data. Your typed details are kept."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 updateDemoSettings({ simulateOffline: false });
                 retry();
@@ -205,7 +204,7 @@ export const SearchScreen: React.FC = () => {
               kind="error"
               title="Search isn’t working"
               body="Check your connection and try again."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 setSimulateSearchError(false);
                 retry();
@@ -214,19 +213,19 @@ export const SearchScreen: React.FC = () => {
               onSecondary={clearFilters}
             />
           ) : status === 'loading' ? (
-            <LoadingList message="Searching…" count={3} />
+            <LoadingList message={t('searching')} count={3} />
           ) : totalCount === 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <StateBlock
                 kind="no_results"
                 title={`No results for “${submittedQuery || 'your filters'}”`}
                 body="Check the spelling or try fewer words."
-                primaryLabel="Clear filters"
+                primaryLabel={t('clearFilters')}
                 onPrimary={clearFilters}
               />
 
               <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <h2 className="type-h2">Popular communities</h2>
+                <h2 className="type-h2">{t('popularCommunities')}</h2>
                 {communities.slice(0, 2).map((c) => (
                   <CommunityCard
                     key={c.id}
@@ -237,7 +236,7 @@ export const SearchScreen: React.FC = () => {
               </section>
 
               <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <h2 className="type-h2">Upcoming events</h2>
+                <h2 className="type-h2">{t('upcomingEvents')}</h2>
                 {events
                   .filter((e) => e.status === 'upcoming')
                   .slice(0, 2)
@@ -260,13 +259,15 @@ export const SearchScreen: React.FC = () => {
               {matchedCommunities.length > 0 && (
                 <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div className="section-header">
-                    <h2 className="type-h2">Communities ({matchedCommunities.length})</h2>
+                    <h2 className="type-h2">
+                      {t('communities')} ({matchedCommunities.length})
+                    </h2>
                     <button
                       type="button"
                       className="link-action"
                       onClick={() => navigate('/communities')}
                     >
-                      See all
+                      {t('seeAll')}
                     </button>
                   </div>
                   {matchedCommunities.map(({ item, matchedField }) => (
@@ -283,13 +284,15 @@ export const SearchScreen: React.FC = () => {
               {matchedEvents.length > 0 && (
                 <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div className="section-header">
-                    <h2 className="type-h2">Events ({matchedEvents.length})</h2>
+                    <h2 className="type-h2">
+                      {t('events')} ({matchedEvents.length})
+                    </h2>
                     <button
                       type="button"
                       className="link-action"
                       onClick={() => navigate('/events')}
                     >
-                      See all
+                      {t('seeAll')}
                     </button>
                   </div>
                   {matchedEvents.map(({ item, matchedField }) => (

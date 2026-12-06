@@ -22,6 +22,7 @@ export const MyActivityScreen: React.FC = () => {
     cancelRegistration,
     demoSettings,
     updateDemoSettings,
+    t,
   } = useApp();
 
   const [tab, setTab] = useState<'events' | 'communities'>('events');
@@ -55,14 +56,14 @@ export const MyActivityScreen: React.FC = () => {
     <>
       <Header variant="root" />
       <div className="screen-scroll">
-        <HeroStrip title="My Activity" />
+        <HeroStrip title={t('myActivity')} />
 
         {demoSettings.simulateOffline && (
           <Banner
             kind="offline"
             fullBleed
-            message="No internet. Showing saved data."
-            actionLabel="Retry"
+            message={t('offlineBanner')}
+            actionLabel={t('retry')}
             onAction={() => {
               updateDemoSettings({ simulateOffline: false });
               retry();
@@ -76,8 +77,8 @@ export const MyActivityScreen: React.FC = () => {
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'events', label: 'Upcoming events' },
-              { value: 'communities', label: 'Communities' },
+              { value: 'events', label: t('upcomingEvents') },
+              { value: 'communities', label: t('communities') },
             ]}
           />
 
@@ -86,22 +87,22 @@ export const MyActivityScreen: React.FC = () => {
               kind="error"
               title="Couldn’t load My Activity"
               body="Your tickets are safe. Try again."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 updateDemoSettings({ simulateServerError: false });
                 retry();
               }}
             />
           ) : status === 'loading' ? (
-            <LoadingList message="Loading your activity…" count={2} />
+            <LoadingList message={t('loadingActivity')} count={2} />
           ) : !currentUser || completelyEmpty ? (
             <StateBlock
               kind="empty"
-              title="Nothing booked yet"
-              body="Your tickets and joined communities show here."
-              primaryLabel="Find events"
+              title={t('nothingBookedYet')}
+              body={t('nothingBookedSub')}
+              primaryLabel={t('findEvents')}
               onPrimary={() => navigate('/events')}
-              secondaryLabel="Find communities"
+              secondaryLabel={t('findCommunities')}
               onSecondary={() => navigate('/communities')}
             />
           ) : tab === 'events' ? (
@@ -109,16 +110,19 @@ export const MyActivityScreen: React.FC = () => {
               <StateBlock
                 kind="empty"
                 title="No upcoming events booked"
-                body="Your tickets and registrations will appear here."
-                primaryLabel="Find events"
+                body={t('nothingBookedSub')}
+                primaryLabel={t('findEvents')}
                 onPrimary={() => navigate('/events')}
               />
             ) : (
               <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h2 className="type-h2">Upcoming events ({eventItems.length})</h2>
+                <h2 className="type-h2">
+                  {t('upcomingEvents')} ({eventItems.length})
+                </h2>
                 {eventItems.map(({ reg, event }) => (
                   <article
                     key={reg.code}
+                    className="stagger-card"
                     style={{
                       background: 'var(--color-surface)',
                       borderRadius: 20,
@@ -129,7 +133,14 @@ export const MyActivityScreen: React.FC = () => {
                       gap: 10,
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        gap: 8,
+                      }}
+                    >
                       <div>
                         <h3 className="type-h3">{event.title}</h3>
                         <p className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
@@ -138,7 +149,7 @@ export const MyActivityScreen: React.FC = () => {
                       </div>
                       <Tag
                         kind="success"
-                        label={reg.status === 'ticket_ready' ? 'Ticket ready' : 'Registered'}
+                        label={reg.status === 'ticket_ready' ? t('ticketReady') : t('registeredTag')}
                       />
                     </div>
 
@@ -150,7 +161,7 @@ export const MyActivityScreen: React.FC = () => {
                           fullWidth
                           onClick={() => navigate(`/ticket/${reg.code}`)}
                         >
-                          Open ticket
+                          {t('openTicket')}
                         </Button>
                       </div>
                       <Button
@@ -158,7 +169,7 @@ export const MyActivityScreen: React.FC = () => {
                         compact
                         onClick={() => setCancelCode(reg.code)}
                       >
-                        Cancel registration
+                        {t('cancelRegistration')}
                       </Button>
                     </div>
                   </article>
@@ -170,20 +181,22 @@ export const MyActivityScreen: React.FC = () => {
               kind="empty"
               title="No communities joined yet"
               body="Join a community to see updates and events."
-              primaryLabel="Find communities"
+              primaryLabel={t('findCommunities')}
               onPrimary={() => navigate('/communities')}
             />
           ) : (
             <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <h2 className="type-h2">Joined communities ({myCommunities.length})</h2>
+              <h2 className="type-h2">
+                {t('joinedCommunities')} ({myCommunities.length})
+              </h2>
               {myCommunities.map(({ community, state }) => (
                 <CommunityCard
                   key={community.id}
                   community={community}
                   statusTag={
                     state === 'pending'
-                      ? { kind: 'info', label: 'Pending' }
-                      : { kind: 'success', label: 'Joined' }
+                      ? { kind: 'info', label: t('pendingTag') }
+                      : { kind: 'success', label: t('joined') }
                   }
                   onClick={() => navigate(`/communities/${community.id}`)}
                 />
@@ -196,10 +209,10 @@ export const MyActivityScreen: React.FC = () => {
       <Dialog
         open={Boolean(cancelCode)}
         kind="danger"
-        title="Cancel this registration?"
-        body="Your seat goes back to the event. You can register again if seats are left."
-        primaryLabel="Cancel registration"
-        secondaryLabel="Keep it"
+        title={t('cancelRegTitle')}
+        body={t('cancelRegBody')}
+        primaryLabel={t('cancelRegistration')}
+        secondaryLabel={t('keepIt')}
         onPrimary={() => {
           if (cancelCode) cancelRegistration(cancelCode);
           setCancelCode(null);

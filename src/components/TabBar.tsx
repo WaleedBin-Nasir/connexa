@@ -1,19 +1,21 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Calendar, CheckSquare, Home, User, Users } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import styles from './TabBar.module.css';
-
-const TABS = [
-  { label: 'Home', path: '/', icon: Home },
-  { label: 'Communities', path: '/communities', icon: Users },
-  { label: 'Events', path: '/events', icon: Calendar },
-  { label: 'My Activity', path: '/activity', icon: CheckSquare },
-  { label: 'Profile', path: '/profile', icon: User },
-] as const;
 
 export const TabBar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t } = useApp();
+
+  const tabs = [
+    { label: t('tabHome'), path: '/', icon: Home },
+    { label: t('tabCommunities'), path: '/communities', icon: Users },
+    { label: t('tabEvents'), path: '/events', icon: Calendar },
+    { label: t('tabActivity'), path: '/activity', icon: CheckSquare },
+    { label: t('tabProfile'), path: '/profile', icon: User },
+  ] as const;
 
   const isTabActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
@@ -23,7 +25,7 @@ export const TabBar: React.FC = () => {
   return (
     <nav className={styles.wrapper} aria-label="Main navigation">
       <div className={styles.pill}>
-        {TABS.map(({ label, path, icon: Icon }) => {
+        {tabs.map(({ label, path, icon: Icon }) => {
           const active = isTabActive(path);
           return (
             <button
@@ -33,7 +35,9 @@ export const TabBar: React.FC = () => {
               aria-current={active ? 'page' : undefined}
               className={`${styles.item} ${active ? styles.itemActive : ''}`}
             >
-              <Icon size={22} strokeWidth={active ? 2.2 : 2} aria-hidden="true" />
+              <span className={styles.itemIcon}>
+                <Icon size={20} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              </span>
               <span className={styles.label}>{label}</span>
             </button>
           );

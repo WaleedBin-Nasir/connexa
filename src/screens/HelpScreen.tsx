@@ -15,7 +15,7 @@ const FAQS = faqData as HelpFaqItem[];
 
 export const HelpScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { showToast, updateDemoSettings } = useApp();
+  const { showToast, updateDemoSettings, t } = useApp();
   const { status, retry } = useSimulatedLoad('help');
 
   const [openFaqId, setOpenFaqId] = useState<string | null>('faq-join');
@@ -57,7 +57,7 @@ export const HelpScreen: React.FC = () => {
     <>
       <Header variant="back" />
       <div className="screen-scroll">
-        <HeroStrip title="Help" />
+        <HeroStrip title={t('help')} />
 
         <main className="screen-body" style={{ paddingBottom: 24 }}>
           {status === 'server_error' ? (
@@ -65,18 +65,18 @@ export const HelpScreen: React.FC = () => {
               kind="error"
               title="Couldn’t load Help"
               body="Check your connection and try again."
-              primaryLabel="Try again"
+              primaryLabel={t('tryAgain')}
               onPrimary={() => {
                 updateDemoSettings({ simulateServerError: false });
                 retry();
               }}
-              secondaryLabel="Back to Home"
+              secondaryLabel={t('backToHome')}
               onSecondary={() => navigate('/')}
             />
           ) : (
             <>
               <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <h2 className="type-h2">Common questions</h2>
+                <h2 className="type-h2">{t('commonQuestions')}</h2>
 
                 {FAQS.map((item) => {
                   const isOpen = openFaqId === item.id;
@@ -88,6 +88,9 @@ export const HelpScreen: React.FC = () => {
                         borderRadius: 16,
                         boxShadow: 'var(--shadow-card)',
                         overflow: 'hidden',
+                        border: isOpen
+                          ? '1.5px solid rgba(11, 66, 230, 0.25)'
+                          : '1.5px solid transparent',
                       }}
                     >
                       <button
@@ -104,14 +107,14 @@ export const HelpScreen: React.FC = () => {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           gap: 12,
-                          textAlign: 'left',
+                          textAlign: 'start',
                         }}
                       >
                         <span className="type-body-strong">{item.question}</span>
                         {isOpen ? (
-                          <Minus size={20} strokeWidth={2} color="var(--color-primary)" />
+                          <Minus size={20} strokeWidth={2.2} color="var(--color-primary)" />
                         ) : (
-                          <Plus size={20} strokeWidth={2} color="var(--color-primary)" />
+                          <Plus size={20} strokeWidth={2.2} color="var(--color-primary)" />
                         )}
                       </button>
 
@@ -133,7 +136,7 @@ export const HelpScreen: React.FC = () => {
               </section>
 
               <ListRow
-                label="Report a fake event"
+                label={t('reportFakeEvent')}
                 subtitle="Flag misleading or suspicious listings"
                 icon={<Flag size={20} strokeWidth={2} />}
                 onClick={() => {
@@ -173,10 +176,10 @@ export const HelpScreen: React.FC = () => {
                   />
                   <div style={{ display: 'flex', gap: 8 }}>
                     <Button type="submit" variant="primary" compact fullWidth>
-                      Submit report
+                      {t('submitReport')}
                     </Button>
                     <Button variant="text" compact onClick={() => setReportOpen(false)}>
-                      Cancel
+                      {t('cancel')}
                     </Button>
                   </div>
                 </form>
@@ -209,10 +212,10 @@ export const HelpScreen: React.FC = () => {
                   />
                   <div style={{ display: 'flex', gap: 8 }}>
                     <Button type="submit" variant="primary" compact fullWidth>
-                      Send message
+                      {t('sendMessage')}
                     </Button>
                     <Button variant="text" compact onClick={() => setSupportOpen(false)}>
-                      Cancel
+                      {t('cancel')}
                     </Button>
                   </div>
                 </form>
@@ -239,7 +242,7 @@ export const HelpScreen: React.FC = () => {
             setReportOpen(false);
           }}
         >
-          Contact support
+          {t('contactSupport')}
         </Button>
       </div>
     </>

@@ -5,16 +5,27 @@
   border-radius: var(--radius-control);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
-  border: 2px solid transparent;
+  border: 2px solid rgba(11, 66, 230, 0.06);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  text-align: left;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  text-align: start;
+  transition:
+    transform var(--transition-spring),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.row:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: rgba(11, 66, 230, 0.26);
 }
 
 .row:active {
+  transform: scale(0.98);
   background: var(--color-primary-soft);
   border-color: var(--color-primary);
 }
@@ -22,7 +33,13 @@
 .primary {
   background: var(--gradient-brand);
   color: var(--color-on-primary);
+  border-color: transparent;
   box-shadow: var(--shadow-primary-glow);
+}
+
+.primary:hover {
+  border-color: var(--color-lime);
+  box-shadow: 0 12px 26px rgba(11, 66, 230, 0.40);
 }
 
 .primary:active {
@@ -40,7 +57,7 @@
 .label {
   font-size: 16px;
   line-height: 24px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .sub {
@@ -50,7 +67,8 @@
 }
 
 .primary .sub {
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--color-lime);
+  font-weight: 600;
 }
 
 .danger {

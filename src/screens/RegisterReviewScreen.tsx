@@ -18,6 +18,7 @@ export const RegisterReviewScreen: React.FC = () => {
     registerForEvent,
     demoSettings,
     updateDemoSettings,
+    t,
   } = useApp();
 
   const event = useMemo(() => events.find((e) => e.id === id), [events, id]);
@@ -87,7 +88,7 @@ export const RegisterReviewScreen: React.FC = () => {
         onBack={() => navigate(`/events/${event.id}/register`, { state: formState })}
       />
       <div className="screen-scroll">
-        <HeroStrip title="Register" />
+        <HeroStrip title={t('register')} />
 
         <main className="screen-body" style={{ paddingBottom: 32 }}>
           <div ref={topRef} />
@@ -96,8 +97,8 @@ export const RegisterReviewScreen: React.FC = () => {
           {paymentError && (
             <Banner
               kind="error"
-              message="Payment failed. Your details are kept."
-              actionLabel="Try again"
+              message={t('paymentFailedBanner')}
+              actionLabel={t('tryAgain')}
               onAction={handleConfirm}
             />
           )}
@@ -113,66 +114,70 @@ export const RegisterReviewScreen: React.FC = () => {
               gap: 10,
             }}
           >
-            <h2 className="type-h2">Review your booking</h2>
+            <h2 className="type-h2">{t('reviewYourBooking')}</h2>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
               <span className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-                Event
+                {t('eventLabel')}
               </span>
-              <span className="type-caption-strong" style={{ textAlign: 'right' }}>
+              <span className="type-caption-strong" style={{ textAlign: 'end' }}>
                 {event.title}
               </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
               <span className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-                Date
+                {t('dateLabel')}
               </span>
               <span className="type-caption-strong">{event.dateTimeDisplay}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
               <span className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-                Venue
+                {t('venueLabel')}
               </span>
-              <span className="type-caption-strong" style={{ textAlign: 'right' }}>
+              <span className="type-caption-strong" style={{ textAlign: 'end' }}>
                 {event.venue}
               </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
               <span className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-                Attendee
+                {t('attendeeLabel')}
               </span>
               <span className="type-caption-strong">{formState.attendeeName}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
               <span className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-                Quantity
+                {t('quantity')}
               </span>
               <span className="type-caption-strong">{formState.quantity}</span>
             </div>
             <hr className="divider" />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="type-body-strong">Total</span>
+              <span className="type-body-strong">{t('totalLabel')}</span>
               <span className="type-h2" style={{ color: 'var(--color-primary)' }}>
-                {isPaid ? `Rs ${totalRs}` : 'Free'}
+                {isPaid ? `Rs ${totalRs}` : t('free')}
               </span>
             </div>
           </section>
 
           {isPaid && (
             <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <h2 className="type-h2">Payment method (Rs {totalRs})</h2>
-              <div role="radiogroup" aria-label="Payment method" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <h2 className="type-h2">{t('paymentMethod', { amount: totalRs })}</h2>
+              <div
+                role="radiogroup"
+                aria-label="Payment method"
+                style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+              >
                 {(
                   [
                     {
                       id: 'Mobile wallet' as const,
-                      label: 'Mobile wallet',
-                      sub: 'JazzCash / Easypaisa',
+                      label: t('mobileWallet'),
+                      sub: t('mobileWalletSub'),
                       Icon: Smartphone,
                     },
                     {
                       id: 'Debit / credit card' as const,
-                      label: 'Debit / credit card',
-                      sub: 'Visa / Mastercard',
+                      label: t('debitCreditCard'),
+                      sub: t('debitCreditCardSub'),
                       Icon: CreditCard,
                     },
                   ] as const
@@ -192,12 +197,12 @@ export const RegisterReviewScreen: React.FC = () => {
                         background: selected ? 'var(--color-primary-soft)' : 'var(--color-surface)',
                         border: selected
                           ? '2px solid var(--color-primary)'
-                          : '1px solid var(--color-border-strong)',
+                          : '1.5px solid var(--color-border-strong)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: 12,
-                        textAlign: 'left',
+                        textAlign: 'start',
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -227,20 +232,20 @@ export const RegisterReviewScreen: React.FC = () => {
                 })}
               </div>
               <p className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-                Payment is simulated in this prototype.
+                {t('paymentSimulatedNote')}
               </p>
             </section>
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
             <Button
-              variant="primary"
+              variant="lime"
               fullWidth
               loading={confirming}
-              loadingLabel="Confirming…"
+              loadingLabel={t('confirming')}
               onClick={handleConfirm}
             >
-              Confirm
+              {t('confirm')}
             </Button>
             <Button
               variant="text"
@@ -248,7 +253,7 @@ export const RegisterReviewScreen: React.FC = () => {
               disabled={confirming}
               onClick={() => navigate(`/events/${event.id}/register`, { state: formState })}
             >
-              Edit details
+              {t('editDetails')}
             </Button>
           </div>
         </main>

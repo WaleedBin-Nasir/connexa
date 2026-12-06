@@ -38,7 +38,7 @@ export const ListRow: React.FC<ListRowProps> = ({
           {subtitle && <div className={styles.sub}>{subtitle}</div>}
         </div>
       </div>
-      {!hideChevron && <ChevronRight size={20} strokeWidth={2} aria-hidden="true" />}
+      {!hideChevron && <ChevronRight size={20} strokeWidth={2.2} aria-hidden="true" />}
     </button>
   );
 };

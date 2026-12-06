@@ -10,6 +10,7 @@
     "verified": true,
     "nextEventSummary": "Next: Photo Walk Sat 4 PM",
     "icon": "camera",
+    "image": "/images/photography-walk.jpg",
     "about": "Weekly photo walks, editing tips and meet-ups for photographers across Faisalabad.",
     "isActiveSortScore": 98
   },
@@ -24,6 +25,7 @@
     "verified": true,
     "nextEventSummary": "Next: Code Night Fri 7 PM",
     "icon": "code",
+    "image": "/images/tech-code.jpg",
     "about": "Hands-on coding nights, hackathons, and peer tech talks for builders and learners.",
     "isActiveSortScore": 95
   },
@@ -38,6 +40,7 @@
     "verified": true,
     "nextEventSummary": "Next: Futsal Night Sun 8 PM",
     "icon": "activity",
+    "image": "/images/futsal-sports.jpg",
     "about": "Friendly five-a-side futsal matches every weekend. All skill levels welcome.",
     "isActiveSortScore": 88
   },
@@ -52,6 +55,7 @@
     "verified": true,
     "nextEventSummary": "Next: Tournament Sat 9 PM",
     "icon": "gamepad",
+    "image": "/images/gaming-lounge.jpg",
     "about": "Local esports brackets, co-op nights, and casual board game evenings.",
     "isActiveSortScore": 82
   },
@@ -66,6 +70,7 @@
     "verified": true,
     "nextEventSummary": "Next: Reading Hour Wed 5 PM",
     "icon": "book-open",
+    "image": "/images/book-circle.svg",
     "about": "Monthly book picks, quiet reading hours, and lively tea-time discussions.",
     "isActiveSortScore": 74
   },
@@ -80,6 +85,7 @@
     "verified": true,
     "nextEventSummary": "Next: Sunset Shoot Sat 5 PM",
     "icon": "camera",
+    "image": "/images/photography-walk.jpg",
     "about": "Golden-hour portrait sessions, film photography chats, and gear swaps.",
     "isActiveSortScore": 79
   },
@@ -94,6 +100,7 @@
     "verified": true,
     "nextEventSummary": "Next: Studio Critique Thu 6 PM",
     "icon": "camera",
+    "image": "/images/avatar-sana.jpg",
     "about": "A private community for lighting critiques, portfolio reviews, and studio bookings.",
     "isActiveSortScore": 70
   }

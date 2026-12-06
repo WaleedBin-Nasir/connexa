@@ -7,13 +7,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'images/*'],
       manifest: {
         name: 'Connexa — Communities & Events',
         short_name: 'Connexa',
         description: 'Connect. Belong. Grow. Find local communities and events in one place.',
-        theme_color: '#5236C9',
-        background_color: '#F4F2FC',
+        theme_color: '#0B42E6',
+        background_color: '#F3F6FF',
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',
@@ -38,7 +38,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff2}'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

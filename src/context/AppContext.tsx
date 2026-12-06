@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import seedUsers from '../data/users.json';
 import seedCommunities from '../data/communities.json';
 import seedEvents from '../data/events.json';
+import { translate, type TranslationKey } from '../i18n/translations';
 import type {
   Community,
   ConnexaEvent,
@@ -176,6 +177,8 @@ function formatEventDateDisplays(dateISO: string, timeStr: string, venue: string
 interface AppContextValue {
   hasCompletedOnboarding: boolean;
   completeOnboarding: () => void;
+  language: 'en';
+  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   currentUser: User | null;
   users: User[];
   communities: Community[];
@@ -256,6 +259,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // ignore quota errors
     }
   }, [state]);
+
+  const t = useCallback(
+    (key: TranslationKey, vars?: Record<string, string | number>) =>
+      translate('en', key, vars),
+    []
+  );
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) {
@@ -782,6 +791,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const value: AppContextValue = {
     hasCompletedOnboarding: state.hasCompletedOnboarding,
     completeOnboarding,
+    language: 'en',
+    t,
     currentUser,
     users: state.users,
     communities: state.communities,

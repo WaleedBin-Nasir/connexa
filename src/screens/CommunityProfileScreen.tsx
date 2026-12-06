@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Check, Flag, MessageSquare, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { translateInterest } from '../i18n/translations';
 import { Header } from '../components/Header';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { Tag } from '../components/Tag';
@@ -25,12 +26,13 @@ export const CommunityProfileScreen: React.FC = () => {
     leaveCommunity,
     setPendingJoinAction,
     showToast,
+    language,
+    t,
   } = useApp();
 
   const community = useMemo(() => communities.find((c) => c.id === id), [communities, id]);
   const upcomingEvents = useMemo(
-    () =>
-      events.filter((e) => e.communityId === id && e.status === 'upcoming'),
+    () => events.filter((e) => e.communityId === id && e.status === 'upcoming'),
     [events, id]
   );
 
@@ -50,7 +52,7 @@ export const CommunityProfileScreen: React.FC = () => {
               kind="error"
               title="Community not found"
               body="This community may have been removed."
-              primaryLabel="Back to Communities"
+              primaryLabel={t('communities')}
               onPrimary={() => navigate('/communities')}
             />
           </main>
@@ -100,19 +102,59 @@ export const CommunityProfileScreen: React.FC = () => {
       <div className="screen-scroll">
         <div
           style={{
-            height: 140,
-            minHeight: 140,
+            position: 'relative',
+            height: 156,
+            minHeight: 156,
             background: 'var(--gradient-brand)',
             color: '#FFFFFF',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            borderBottomLeftRadius: 24,
-            borderBottomRightRadius: 24,
+            borderBottomLeftRadius: 28,
+            borderBottomRightRadius: 28,
+            overflow: 'hidden',
           }}
           aria-hidden="true"
         >
-          <CategoryIcon icon={community.icon} size={52} />
+          {community.image && (
+            <img
+              src={community.image}
+              alt=""
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+              }}
+            />
+          )}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(11,66,230,0.35) 0%, rgba(4,30,117,0.82) 100%)',
+            }}
+          />
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 1,
+              width: 64,
+              height: 64,
+              borderRadius: 20,
+              background: 'rgba(255, 255, 255, 0.2)',
+              backdropFilter: 'blur(10px)',
+              border: '1.5px solid rgba(166, 255, 0, 0.75)',
+              color: '#A6FF00',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <CategoryIcon icon={community.icon} size={32} />
+          </div>
         </div>
 
         <main className="screen-body with-tabbar">
@@ -120,17 +162,22 @@ export const CommunityProfileScreen: React.FC = () => {
             <h1 className="type-h1">{community.name}</h1>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {community.verified && <Tag kind="verified" label="Verified" />}
-              <Tag kind="neutral" label={community.interest} showIcon={false} />
+              {community.verified && <Tag kind="verified" label={t('verifiedTag')} />}
               <Tag
                 kind="neutral"
-                label={community.isPublic ? 'Public' : 'Private'}
+                label={translateInterest(language, community.interest)}
+                showIcon={false}
+              />
+              <Tag
+                kind="neutral"
+                label={community.isPublic ? t('publicTag') : t('privateTag')}
                 showIcon={false}
               />
             </div>
 
             <p className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
-              {community.memberCount} members · Organizer: {community.organizerName}
+              {t('membersCount', { count: community.memberCount })} ·{' '}
+              {t('organizerLabel', { name: community.organizerName })}
             </p>
           </div>
 
@@ -145,20 +192,22 @@ export const CommunityProfileScreen: React.FC = () => {
               icon={<Check size={18} strokeWidth={2.4} />}
               onClick={handleJoinAction}
             >
-              Joined
+              {t('joined')}
             </Button>
           ) : isPending ? (
             <Button variant="secondary" fullWidth disabled>
-              Request sent
+              {t('requestSent')}
             </Button>
           ) : (
-            <Button variant="primary" fullWidth onClick={handleJoinAction}>
-              {community.isPublic ? 'Join' : 'Request to join'}
+            <Button variant="lime" fullWidth onClick={handleJoinAction}>
+              {community.isPublic ? t('join') : t('requestToJoin')}
             </Button>
           )}
 
           <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 className="type-h2">Upcoming events ({upcomingEvents.length})</h2>
+            <h2 className="type-h2">
+              {t('upcomingEvents')} ({upcomingEvents.length})
+            </h2>
             {upcomingEvents.length === 0 ? (
               <p className="type-caption" style={{ color: 'var(--color-text-secondary)' }}>
                 No upcoming events scheduled yet.
@@ -176,13 +225,13 @@ export const CommunityProfileScreen: React.FC = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <ListRow
-              label={`Members (${community.memberCount})`}
+              label={t('membersCount', { count: community.memberCount })}
               icon={<Users size={20} strokeWidth={2} />}
               onClick={() => setMembersDialogOpen(true)}
             />
             <ListRow
-              label="Discussion"
-              subtitle="Latest updates and organizer notes"
+              label={t('discussion')}
+              subtitle={t('discussionSub')}
               icon={<MessageSquare size={20} strokeWidth={2} />}
               onClick={() => setDiscussionDialogOpen(true)}
             />
@@ -195,7 +244,7 @@ export const CommunityProfileScreen: React.FC = () => {
             style={{ alignSelf: 'flex-start', gap: 6 }}
           >
             <Flag size={16} strokeWidth={2} aria-hidden="true" />
-            <span>Report this community</span>
+            <span>{t('reportCommunity')}</span>
           </button>
 
           {reportOpen && (
@@ -224,7 +273,7 @@ export const CommunityProfileScreen: React.FC = () => {
               />
               <div style={{ display: 'flex', gap: 8 }}>
                 <Button type="submit" variant="primary" compact fullWidth>
-                  Submit report
+                  {t('submitReport')}
                 </Button>
                 <Button
                   variant="text"
@@ -234,7 +283,7 @@ export const CommunityProfileScreen: React.FC = () => {
                     setReportError('');
                   }}
                 >
-                  Cancel
+                  {t('cancel')}
                 </Button>
               </div>
             </form>
@@ -244,7 +293,7 @@ export const CommunityProfileScreen: React.FC = () => {
 
       <Dialog
         open={membersDialogOpen}
-        title={`Members (${community.memberCount})`}
+        title={t('membersCount', { count: community.memberCount })}
         body={`Organizer: ${community.organizerName}. Active members include Hamza Raza, Bilal Tariq, Ayesha Siddiqui, and ${Math.max(0, community.memberCount - 4)} more.`}
         primaryLabel="Close"
         secondaryLabel=""
@@ -254,7 +303,7 @@ export const CommunityProfileScreen: React.FC = () => {
 
       <Dialog
         open={discussionDialogOpen}
-        title="Community discussion"
+        title={t('discussion')}
         body={`${community.organizerName}: Welcome everyone! Check the upcoming events list above to reserve your seat early.`}
         primaryLabel="Got it"
         secondaryLabel=""

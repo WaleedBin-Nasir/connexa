@@ -2,7 +2,7 @@ import React from 'react';
 import styles from './Button.module.css';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'text' | 'danger' | 'onGradient' | 'textOnGradient';
+  variant?: 'primary' | 'lime' | 'secondary' | 'text' | 'danger' | 'onGradient' | 'textOnGradient';
   fullWidth?: boolean;
   loading?: boolean;
   loadingLabel?: string;

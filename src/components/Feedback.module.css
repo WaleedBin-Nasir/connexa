@@ -13,14 +13,16 @@
 .toast {
   pointer-events: auto;
   width: 100%;
-  background: #14183A;
+  background: #071338;
   color: #FFFFFF;
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-dialog);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   overflow: hidden;
   display: flex;
   align-items: stretch;
   min-height: 52px;
+  animation: popIn 220ms var(--spring);
 }
 
 .toastAccent {
@@ -37,7 +39,7 @@
 }
 
 .toastInfo {
-  background: #5B8DEF;
+  background: var(--color-lime);
 }
 
 .toastBody {
@@ -54,7 +56,7 @@
 .toastAction {
   background: transparent;
   border: none;
-  color: #D4CBFF;
+  color: var(--color-lime);
   font-size: 14px;
   font-weight: 700;
   padding: 8px 12px;
@@ -84,6 +86,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: popIn 220ms var(--spring);
 }
 
 .dialogBody {

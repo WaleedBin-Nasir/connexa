@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { ALL_INTERESTS } from '../data/constants';
+import { translateInterest } from '../i18n/translations';
 import { Header, HeroStrip } from '../components/Header';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { InputField } from '../components/InputField';
@@ -16,12 +17,7 @@ export const SignUpScreen: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const {
-    signup,
-    login,
-    pendingJoinAction,
-    showToast,
-  } = useApp();
+  const { signup, login, pendingJoinAction, showToast, language, t } = useApp();
 
   const initialMode = searchParams.get('mode') === 'login' ? 'login' : 'signup';
   const [mode, setMode] = useState<'signup' | 'login'>(initialMode);
@@ -44,21 +40,14 @@ export const SignUpScreen: React.FC = () => {
   const [loginPassword, setLoginPassword] = useState('');
   const [loginTouched, setLoginTouched] = useState<Record<string, boolean>>({});
 
-  const nameError =
-    touched.name && name.trim().length === 0 ? 'Enter your full name.' : '';
-  const emailError =
-    touched.email && !EMAIL_RE.test(email.trim())
-      ? 'Enter a valid email, e.g. name@example.com'
-      : '';
-  const passwordError =
-    touched.password && password.length < 8 ? 'Use at least 8 characters.' : '';
+  const nameError = touched.name && name.trim().length === 0 ? t('errName') : '';
+  const emailError = touched.email && !EMAIL_RE.test(email.trim()) ? t('errEmail') : '';
+  const passwordError = touched.password && password.length < 8 ? t('errPassword') : '';
 
   const loginEmailError =
-    loginTouched.email && !EMAIL_RE.test(loginEmail.trim())
-      ? 'Enter a valid email, e.g. name@example.com'
-      : '';
+    loginTouched.email && !EMAIL_RE.test(loginEmail.trim()) ? t('errEmail') : '';
   const loginPasswordError =
-    loginTouched.password && loginPassword.length < 8 ? 'Use at least 8 characters.' : '';
+    loginTouched.password && loginPassword.length < 8 ? t('errPassword') : '';
 
   const toggleInterest = (item: Interest) => {
     setInterests((prev) =>
@@ -123,12 +112,8 @@ export const SignUpScreen: React.FC = () => {
       <Header variant="back" />
       <div className="screen-scroll">
         <HeroStrip
-          title={mode === 'signup' ? 'Sign up' : 'Log in'}
-          subtitle={
-            mode === 'signup'
-              ? 'An account is needed to join. It takes under a minute.'
-              : 'Log in to access your tickets, communities, and profile.'
-          }
+          title={mode === 'signup' ? t('signUp') : t('logIn')}
+          subtitle={mode === 'signup' ? t('signUpSubtitle') : t('logInSubtitle')}
         />
 
         <main className="screen-body" style={{ paddingBottom: 32 }}>
@@ -140,8 +125,8 @@ export const SignUpScreen: React.FC = () => {
               setFormBannerError('');
             }}
             options={[
-              { value: 'signup', label: 'Sign up' },
-              { value: 'login', label: 'Log in' },
+              { value: 'signup', label: t('signUp') },
+              { value: 'login', label: t('logIn') },
             ]}
           />
 
@@ -154,48 +139,48 @@ export const SignUpScreen: React.FC = () => {
               style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
             >
               <InputField
-                label="Full name"
+                label={t('fullName')}
                 required
                 placeholder="e.g. Ayesha Khan"
                 value={name}
                 onChange={setName}
-                onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                onBlur={() => setTouched((x) => ({ ...x, name: true }))}
                 error={nameError}
                 autoComplete="name"
               />
 
               <InputField
-                label="Email"
+                label={t('email')}
                 type="email"
                 required
                 placeholder="name@example.com"
                 value={email}
                 onChange={setEmail}
-                onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+                onBlur={() => setTouched((x) => ({ ...x, email: true }))}
                 error={emailError}
                 autoComplete="email"
               />
 
               <InputField
-                label="Password"
+                label={t('password')}
                 type="password"
                 required
-                placeholder="Enter password"
-                helperText="At least 8 characters"
+                placeholder="••••••••"
+                helperText={t('passwordHelper')}
                 value={password}
                 onChange={setPassword}
-                onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+                onBlur={() => setTouched((x) => ({ ...x, password: true }))}
                 error={passwordError}
                 autoComplete="new-password"
               />
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <span className="type-body-strong">Choose your interests (optional)</span>
+                <span className="type-body-strong">{t('chooseInterests')}</span>
                 <div className="chip-wrap">
                   {ALL_INTERESTS.map((interest) => (
                     <Chip
                       key={interest}
-                      label={interest}
+                      label={translateInterest(language, interest)}
                       selected={interests.includes(interest)}
                       onClick={() => toggleInterest(interest)}
                     />
@@ -208,9 +193,9 @@ export const SignUpScreen: React.FC = () => {
                 variant="primary"
                 fullWidth
                 loading={submitting}
-                loadingLabel="Creating account"
+                loadingLabel={t('creatingAccount')}
               >
-                Create account
+                {t('createAccount')}
               </Button>
 
               <Button
@@ -221,7 +206,7 @@ export const SignUpScreen: React.FC = () => {
                   setFormBannerError('');
                 }}
               >
-                Already have an account? Log in
+                {t('alreadyAccountLogin')}
               </Button>
             </form>
           ) : (
@@ -231,25 +216,25 @@ export const SignUpScreen: React.FC = () => {
               style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
             >
               <InputField
-                label="Email"
+                label={t('email')}
                 type="email"
                 required
                 placeholder="name@example.com"
                 value={loginEmail}
                 onChange={setLoginEmail}
-                onBlur={() => setLoginTouched((t) => ({ ...t, email: true }))}
+                onBlur={() => setLoginTouched((x) => ({ ...x, email: true }))}
                 error={loginEmailError}
                 autoComplete="email"
               />
 
               <InputField
-                label="Password"
+                label={t('password')}
                 type="password"
                 required
-                placeholder="Enter password"
+                placeholder="••••••••"
                 value={loginPassword}
                 onChange={setLoginPassword}
-                onBlur={() => setLoginTouched((t) => ({ ...t, password: true }))}
+                onBlur={() => setLoginTouched((x) => ({ ...x, password: true }))}
                 error={loginPasswordError}
                 autoComplete="current-password"
               />
@@ -259,9 +244,9 @@ export const SignUpScreen: React.FC = () => {
                 variant="primary"
                 fullWidth
                 loading={submitting}
-                loadingLabel="Please wait"
+                loadingLabel={t('pleaseWait')}
               >
-                Log in
+                {t('logIn')}
               </Button>
 
               <div
@@ -274,7 +259,7 @@ export const SignUpScreen: React.FC = () => {
                   color: 'var(--color-text-secondary)',
                 }}
               >
-                <strong style={{ color: 'var(--color-text)' }}>Demo accounts:</strong>{' '}
+                <strong style={{ color: 'var(--color-text)' }}>{t('demoAccountsLabel')}</strong>{' '}
                 Member <code>hamza@example.com</code> · Organizer <code>sana@example.com</code>{' '}
                 (password: <code>Connexa123</code>)
               </div>
@@ -287,7 +272,7 @@ export const SignUpScreen: React.FC = () => {
                   setFormBannerError('');
                 }}
               >
-                New to Connexa? Sign up
+                {t('newToConnexaSignup')}
               </Button>
             </form>
           )}

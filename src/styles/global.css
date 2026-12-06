@@ -12,10 +12,14 @@ body {
   font-size: 16px;
   line-height: 24px;
   color: var(--color-text);
-  background-color: var(--color-bg);
+  background-color: var(--color-primary-deep);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+html[dir='rtl'] body {
+  line-height: 26px;
 }
 
 button,
@@ -41,11 +45,21 @@ a {
   outline-offset: 2px;
 }
 
-/* Typography classes matching Figma Design System */
+/* Blueprint Cobalt Grid Helper */
+.cobalt-grid {
+  background-color: #0B42E6;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Typography classes */
 .type-h1 {
   font-size: 24px;
   line-height: 32px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   margin: 0;
 }
 
@@ -53,13 +67,14 @@ a {
   font-size: 20px;
   line-height: 28px;
   font-weight: 700;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
 .type-h3 {
   font-size: 16px;
   line-height: 24px;
-  font-weight: 600;
+  font-weight: 700;
   margin: 0;
 }
 
@@ -94,14 +109,14 @@ a {
 .type-tag {
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* App Shell — mobile-first full height, desktop phone frame */
+/* App Shell — full bleed mobile, electric cobalt desktop showcase */
 .app-viewport {
   min-height: 100dvh;
   width: 100%;
-  background: var(--color-bg);
+  background: radial-gradient(circle at 20% 20%, #0E4AF0 0%, #041C6E 70%, #02124D 100%);
   display: flex;
   justify-content: center;
   align-items: stretch;
@@ -129,8 +144,8 @@ a {
     max-width: 400px;
     height: min(844px, calc(100dvh - 40px));
     border-radius: 36px;
-    border: 8px solid #14183A;
-    box-shadow: 0 24px 64px rgba(20, 24, 58, 0.22);
+    border: 6px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 28px 80px rgba(0, 8, 40, 0.55), 0 0 0 1px rgba(166, 255, 0, 0.14);
   }
 }
 
@@ -150,6 +165,7 @@ a {
   flex-direction: column;
   gap: var(--space-4);
   flex: 1;
+  animation: screenEnter 220ms var(--ease-out);
 }
 
 .screen-body.with-tabbar {
@@ -166,23 +182,33 @@ a {
 .link-action {
   background: none;
   border: none;
-  padding: 8px 4px;
+  padding: 8px 6px;
   min-height: 48px;
   display: inline-flex;
   align-items: center;
   font-size: 14px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-primary);
-  border-radius: 8px;
+  border-radius: 10px;
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
 }
 
 .link-action:hover {
-  text-decoration: underline;
+  background: var(--color-primary-soft);
+  transform: translateY(-1px);
+}
+
+.link-action:active {
+  transform: scale(0.96);
 }
 
 .link-action.danger {
   color: var(--color-error);
+}
+
+.link-action.danger:hover {
+  background: var(--color-error-soft);
 }
 
 .chip-row {
@@ -190,7 +216,7 @@ a {
   flex-wrap: nowrap;
   gap: var(--space-2);
   overflow-x: auto;
-  padding: 2px 0;
+  padding: 4px 0;
   scrollbar-width: none;
 }
 
@@ -223,23 +249,100 @@ a {
   border: 0;
 }
 
+/* Animations */
 @keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-@keyframes pulse {
-  0%, 100% {
+@keyframes spinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes screenEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
     opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floatA {
+  0%, 100% {
+    transform: rotate(-7deg) translateY(0px);
   }
   50% {
-    opacity: 0.45;
+    transform: rotate(-5deg) translateY(-6px);
+  }
+}
+
+@keyframes floatB {
+  0%, 100% {
+    transform: rotate(7deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(5deg) translateY(6px);
+  }
+}
+
+@keyframes limePulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
   }
 }
 
 .skeleton-pulse {
-  animation: pulse 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, #E2E7F5 25%, #EEF2FF 50%, #E2E7F5 75%);
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.3s ease-in-out infinite;
+}
+
+.stagger-card {
+  animation: cardEnter 240ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
