@@ -230,7 +230,7 @@ interface AppContextValue {
   login: (email: string, password: string) => Promise<AuthResult>;
   signup: (name: string, email: string, password: string, interests: Interest[]) => Promise<AuthResult>;
   logout: () => Promise<void>;
-  updateProfile: (updates: Partial<Pick<User, 'name' | 'interests' | 'notificationsEnabled'>>) => Promise<void>;
+  updateProfile: (updates: Partial<Pick<User, 'name' | 'interests' | 'notificationsEnabled'>>) => Promise<boolean>;
 
   // Communities
   joinCommunity: (communityId: string, silent?: boolean) => 'joined' | 'pending' | 'needs_auth';
@@ -657,8 +657,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [showToast]);
 
   const updateProfile = useCallback(
-    async (updates: Partial<Pick<User, 'name' | 'interests' | 'notificationsEnabled'>>) => {
-      if (!currentUser) return;
+    async (updates: Partial<Pick<User, 'name' | 'interests' | 'notificationsEnabled'>>): Promise<boolean> => {
+      if (!currentUser) return false;
+      const previousUser = currentUser;
       setCurrentUser((prev) => (prev ? { ...prev, ...updates } : prev));
       if (supabase && !demoSettings.simulateOffline) {
         const payload: Record<string, unknown> = {};
@@ -667,10 +668,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (updates.notificationsEnabled !== undefined) {
           payload.notifications_enabled = updates.notificationsEnabled;
         }
-        await supabase.from('profiles').update(payload).eq('id', currentUser.id);
+        const { error } = await supabase
+          .from('profiles')
+          .update(payload)
+          .eq('id', currentUser.id);
+        if (error) {
+          setCurrentUser(previousUser);
+          showToast('error', 'Could not save profile changes. Please try again.');
+          return false;
+        }
+        if (updates.name !== undefined || updates.interests !== undefined) {
+          await supabase.auth.updateUser({
+            data: {
+              name: updates.name ?? previousUser.name,
+              interests: updates.interests ?? previousUser.interests,
+            },
+          });
+        }
       }
+      return true;
     },
-    [currentUser, demoSettings.simulateOffline]
+    [currentUser, demoSettings.simulateOffline, showToast]
   );
 
   const createCommunity = useCallback(

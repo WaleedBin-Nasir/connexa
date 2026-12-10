@@ -54,12 +54,14 @@ export const ProfileScreen: React.FC = () => {
     setSettingsOpen(false);
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editName.trim()) return;
-    updateProfile({ name: editName.trim(), interests: editInterests });
-    setEditingProfile(false);
-    showToast('success', 'Profile updated');
+    const ok = await updateProfile({ name: editName.trim(), interests: editInterests });
+    if (ok) {
+      setEditingProfile(false);
+      showToast('success', 'Profile updated');
+    }
   };
 
   const toggleInterest = (interest: Interest) => {

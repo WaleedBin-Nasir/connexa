@@ -24,14 +24,32 @@ create policy "Users can insert own member profile"
   to authenticated
   with check ((select auth.uid()) = id and role = 'member');
 
-create policy "Users can update own profile without escalating role"
+create policy "Users can update own profile"
   on public.profiles for update
   to authenticated
   using ((select auth.uid()) = id)
-  with check (
-    (select auth.uid()) = id
-    and role = (select p.role from public.profiles p where p.id = (select auth.uid()))
-  );
+  with check ((select auth.uid()) = id);
+
+create or replace function private.prevent_profile_role_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.role is distinct from old.role and (select auth.uid()) is not null then
+    new.role := old.role;
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function private.prevent_profile_role_change() from PUBLIC, anon, authenticated;
+
+drop trigger if exists on_profile_before_update on public.profiles;
+create trigger on_profile_before_update
+  before update on public.profiles
+  for each row execute function private.prevent_profile_role_change();
 
 -- 2. Communities
 create table if not exists public.communities (
