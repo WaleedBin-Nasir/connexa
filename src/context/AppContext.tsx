@@ -33,7 +33,7 @@ export interface CommunityFilters {
 
 export interface EventFilters {
   tab: 'upcoming' | 'ended';
-  dateFilter: 'All dates' | '14 Nov' | '15 Nov' | '16 Nov' | '18 Nov' | '20 Nov' | '21 Nov' | '25 Nov';
+  dateFilter: string;
   location: string;
   freeOnly: boolean;
   thisWeekendOnly: boolean;

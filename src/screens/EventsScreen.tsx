@@ -18,6 +18,10 @@ const DATE_OPTIONS = [
   { label: '18 Nov', value: '18 Nov' },
   { label: '20 Nov', value: '20 Nov' },
   { label: '21 Nov', value: '21 Nov' },
+  { label: '16 Jan', value: '16 Jan' },
+  { label: '24 Jan', value: '24 Jan' },
+  { label: '7 Feb', value: '7 Feb' },
+  { label: '14 Feb', value: '14 Feb' },
   { label: '25 Nov (Empty)', value: '25 Nov' },
 ] as const;
 
